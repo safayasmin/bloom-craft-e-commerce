@@ -2,6 +2,9 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 
+from django.utils import timezone
+from datetime import timedelta
+
 
 class UserManager(BaseUserManager):
 
@@ -46,3 +49,27 @@ class User(AbstractUser):
     REQUIRED_FIELDS = ['username']
 
     objects = UserManager()
+
+def default_otp_expiry():
+    return timezone.now() + timedelta(minutes=5)
+
+class PasswordResetOTP(models.Model):
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='password_reset_otps'
+    )
+
+    otp = models.CharField(max_length=128)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    expires_at = models.DateTimeField(default=default_otp_expiry)
+    
+    is_verified = models.BooleanField(default=False)
+
+    attempts = models.PositiveSmallIntegerField(default=0)
+
+    def is_expired(self):
+        return timezone.now() > self.expires_at

@@ -2,9 +2,13 @@
 from rest_framework import serializers
 from .models import User
 from rest_framework_simplejwt.tokens import RefreshToken
-
+from django.contrib.auth.password_validation import validate_password
 
 class RegisterSerializer(serializers.ModelSerializer):
+
+    def validate_password(self, value):
+        validate_password(value)
+        return value
 
     password = serializers.CharField(
         write_only=True,
@@ -80,3 +84,31 @@ class LoginSerializer(serializers.Serializer):
             'access': str(refresh.access_token)
         }
 
+
+class LogoutSerializer(serializers.Serializer):
+
+    refresh = serializers.CharField()
+
+    def validate(self, attrs):
+
+        self.token = attrs['refresh']
+
+        return attrs
+
+    def save(self, **kwargs):
+
+        token = RefreshToken(self.token)
+        token.blacklist()
+
+class ForgotPasswordSerializer(serializers.Serializer):
+
+    email = serializers.EmailField()
+
+    def validate_email(self, value):
+
+        if not User.objects.filter(email=value).exists():
+            raise serializers.ValidationError(
+                "No account found with this email"
+            )
+
+        return value

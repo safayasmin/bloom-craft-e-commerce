@@ -2,9 +2,8 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import toast from "react-hot-toast";
-import axios from "axios";
+import { registerUser } from "../services/authApi";
 import { validateEmail } from "../utils/validation";
-import { setUser } from "../utils/auth";
 
 const Register = () => {
   const navigate = useNavigate();
@@ -36,35 +35,25 @@ const Register = () => {
       return toast.error("Password and Confirm Password do not match");
 
     try {
-     const res = await axios.post("http://localhost:5000/users", {
-  username: form.username,
-  fullName: form.fullName,
-  email: form.email,
-  password: form.password,
-  avatar: `https://i.pravatar.cc/150?u=${form.email}`,
-  createdAt: new Date().toISOString(),
+await registerUser(form);
 
-  role: "user",
-  status: "active",
-});
+  toast.success("Registration Successful");
 
+  navigate("/login");
 
-      // Save user
-      setUser({
-        id: res.data.id,
-        email: res.data.email,
-        username: res.data.username,
-      });
+} catch (err) {
+  const errorData = err.response?.data;
 
-      toast.success("Registration Successful");
+  if (errorData) {
+    const firstError = Object.values(errorData).flat()[0];
+    toast.error(firstError);
+    } else {
+    toast.error("Something went wrong");
+  }
+}
+}; 
 
-      navigate("/login");
-    } catch (err) {
-      toast.error(err.message);
-    }
-  };
-
-  return (
+return (
     <div className="min-h-screen relative flex items-center justify-center px-4">
       {/* Background */}
       <div className="absolute inset-0">

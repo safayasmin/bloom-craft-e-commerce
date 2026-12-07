@@ -48,6 +48,7 @@ class RegisterSerializer(serializers.ModelSerializer):
 
         return user
 
+
 class LoginSerializer(serializers.Serializer):
 
     email = serializers.EmailField()
@@ -78,11 +79,13 @@ class LoginSerializer(serializers.Serializer):
         refresh = RefreshToken.for_user(user)
 
         return {
+            'id': user.id,
             'email': user.email,
             'username': user.username,
             'refresh': str(refresh),
             'access': str(refresh.access_token)
         }
+
 
 
 class LogoutSerializer(serializers.Serializer):

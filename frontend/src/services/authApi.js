@@ -1,54 +1,48 @@
+
 import axios from "axios";
 
-const API = "http://localhost:5000";
+const API = "http://localhost:8000/api/accounts";
+
+// Axios instance
+const api = axios.create({
+  baseURL: API,
+  withCredentials: true,
+});
+
+// GET CSRF TOKEN
+export const getCSRFToken = async () => {
+  const res = await api.get("/csrf/");
+  return res.data.csrfToken;
+};
 
 // REGISTER
 export const registerUser = async (userData) => {
-  const res = await axios.post(`${API}/users`, userData);
+  const res = await api.post("/register/", {
+    username: userData.username,
+    email: userData.email,
+    password: userData.password,
+    confirm_password: userData.confirmPassword,
+  });
+
   return res.data;
 };
 
 // LOGIN
-// export const loginUser = async (email, password) => {
-//   const res = await axios.get(
-//     `${API}/users?email=${email}`
-//   );
-// if(res.data[0].password !== password){
-//   throw new Error("Password do not match")
-// }  
-//   return res.data[0];
-// };
-
-
-
-
-
-
 export const loginUser = async (email, password) => {
-  const res = await axios.get(`${API}/users?email=${email}`);
+  const csrfToken = await getCSRFToken();
 
-  const user = res.data[0];
+  const res = await api.post(
+    "/login/",
+    {
+      email,
+      password,
+    },
+    {
+      headers: {
+        "X-CSRFToken": csrfToken,
+      },
+    }
+  );
 
-  if (!user) {
-    throw new Error("User not found");
-  }
-
-  if (user.password !== password) {
-    throw new Error("Password do not match");
-  }
-
-  if (user.status === "Blocked") {
-    throw new Error("Your account has been blocked");
-  }
-
-  return user;
-};
-
-
-
-
-// GET USER
-export const getUserById = async (id) => {
-  const res = await axios.get(`${API}/users/${id}`);
   return res.data;
 };

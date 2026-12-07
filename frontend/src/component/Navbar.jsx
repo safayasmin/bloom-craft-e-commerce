@@ -21,7 +21,6 @@ const cart = useSelector(
   const { user, logout, loading } = useAuth();
   const navigate = useNavigate();
 
-  const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   if (loading) {
@@ -120,7 +119,7 @@ const cart = useSelector(
             </span>
           </button>
 
-          {/* User Account Dropdown */}
+          {/* User Profile Icon */}
           <div className="relative">
             {!user ? (
               <button
@@ -131,49 +130,23 @@ const cart = useSelector(
                     state: { from: "/home" },
                   })
                 }
-                className="p-2 text-[#f5e6d3] hover:text-[#e9c349] transition"
+                className="p-2 text-[#f5e6d3] hover:text-[#e9c349] transition cursor-pointer"
               >
                 <FiUser size={22} />
               </button>
             ) : (
-              <>
-                <button
-                  type="button"
-                  aria-label="User profile options"
-                  onClick={() => setOpen(!open)}
-                  className="p-2 text-[#f5e6d3] hover:text-[#e9c349] transition focus:outline-none"
-                >
-                  <FiUser size={22} />
-                </button>
-
-                {open && (
-                  <div className="absolute right-0 mt-3 w-40 rounded-xl bg-[#1b1b1b] border border-[#e9c349]/30 shadow-2xl overflow-hidden z-50">
-                    <div className="px-4 py-2 border-b border-white/10 text-xs text-gray-300 truncate">
-                      {user.email || user.username}
-                    </div>
-                    {user.role === "admin" && (
-                      <Link
-                        to="/admin/dashboard"
-                        onClick={() => setOpen(false)}
-                        className="block w-full px-4 py-2.5 text-left text-xs text-[#e9c349] hover:bg-[#e9c349]/10 transition"
-                      >
-                        Admin Panel
-                      </Link>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        logout();
-                        setOpen(false);
-                        navigate("/home");
-                      }}
-                      className="w-full px-4 py-2.5 text-left text-xs text-red-400 hover:bg-red-500/10 transition"
-                    >
-                      Logout
-                    </button>
-                  </div>
-                )}
-              </>
+              <button
+                type="button"
+                aria-label="Open customer profile dashboard"
+                onClick={() =>
+                  navigate(
+                    user.role === "admin" ? "/admin/dashboard" : "/profile"
+                  )
+                }
+                className="p-2 text-[#f5e6d3] hover:text-[#e9c349] transition focus:outline-none cursor-pointer"
+              >
+                <FiUser size={22} />
+              </button>
             )}
           </div>
         </div>
@@ -217,6 +190,28 @@ const cart = useSelector(
           >
             ORDERS
           </Link>
+          {user && (
+            <>
+              <Link
+                className="text-[#e9c349] hover:text-[#f5e6d3] py-2 transition"
+                to={user.role === "admin" ? "/admin/dashboard" : "/profile"}
+                onClick={() => setMenuOpen(false)}
+              >
+                PROFILE
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  logout();
+                  setMenuOpen(false);
+                  navigate("/home");
+                }}
+                className="text-left text-red-400 hover:text-red-300 py-2 transition cursor-pointer"
+              >
+                LOGOUT
+              </button>
+            </>
+          )}
         </div>
       )}
     </nav>

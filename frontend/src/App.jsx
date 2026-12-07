@@ -21,6 +21,7 @@ const Checkout = lazy(() => import("./pages/Checkout"));
 const Orders = lazy(() => import("./pages/Orders"));
 const OrderSuccess = lazy(() => import("./pages/OrderSuccess"));
 const Razorpay = lazy(() => import("./pages/Razorpay"));
+const ProfileDashboard = lazy(() => import("./pages/profile/ProfileDashboard"));
 const Login = lazy(() => import("./Authentication/Login"));
 const Register = lazy(() => import("./Authentication/Register"));
 
@@ -78,6 +79,14 @@ function App() {
             <Route path="/home" element={<Home />} />
             <Route path="/category" element={<Category />} />
             <Route path="/about" element={<About />} />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <ProfileDashboard />
+                </ProtectedRoute>
+              }
+            />
             <Route path="/:category" element={<CategoryPage />} />
             <Route path="/explore" element={<ExploreHome />} />
 

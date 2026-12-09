@@ -1,0 +1,224 @@
+
+[
+    {
+      "id": "1",
+      "title": "White anemones1",
+      "price": 1499,
+      "img": "/images/rflower1.webp",
+      "category": "realflower",
+      "stock": "233",
+      "description": "Delicate snow-white anemones with velvety dark centers, hand-arranged with fresh greenery for understated elegance. Ideal for anniversaries, sympathy gestures, or minimalist home styling."
+    },
+    {
+      "id": "2",
+      "title": "Wildflowers",
+      "price": 1799,
+      "img": "/images/rflower2.webp",
+      "category": "realflower",
+      "description": "A vibrant meadow-inspired mix of seasonal wildflowers bursting with natural color and rustic charm. Hand-tied to bring effortless warmth and freshness to any space."
+    },
+    {
+      "id": "3",
+      "title": "Pink roses",
+      "price": "3099",
+      "img": "/images/rflower3.webp",
+      "category": "realflower",
+      "stock": "1",
+      "description": "Lush, long-stemmed blush pink roses selected at peak bloom for a soft and romantic presentation. Perfect for expressing heartfelt affection and timeless grace."
+    },
+    {
+      "id": "4",
+      "title": "sunflower",
+      "price": 2499,
+      "img": "/images/rflower4.webp",
+      "category": "realflower",
+      "description": "Radiant golden sunflowers paired with complementary foliage to brighten any room with cheerful energy. An uplifting floral gift for birthdays, congratulations, or everyday joy."
+    },
+    {
+      "id": "5",
+      "title": "Blue hydrangeas flower",
+      "price": 1599,
+      "img": "/images/rflower5.webp",
+      "category": "realflower",
+      "description": "Full, cloud-like clusters of serene blue hydrangeas offering rich texture and cool coastal tones. Beautifully wrapped to create a calming and sophisticated centerpiece."
+    },
+    {
+      "id": "6",
+      "title": "White and pink flowers",
+      "price": 1899,
+      "img": "/images/rflower6.webp",
+      "category": "realflower",
+      "description": "A harmonious pairing of crisp white and soft pink blooms symbolizing purity, admiration, and gentle warmth. Thoughtfully arranged for birthdays, thank-you gifts, and celebrations."
+    },
+    {
+      "id": "7",
+      "title": "Bouquet of lilies flower",
+      "price": 2199,
+      "img": "/images/rflower7.webp",
+      "category": "realflower",
+      "description": "Fragrant, trumpet-shaped lilies curated for their graceful petals and long-lasting vase presence. An exquisite statement bouquet suited for formal occasions and heartfelt moments."
+    },
+    {
+      "id": "8",
+      "title": "Blue delphiniums flowers",
+      "price": 2599,
+      "img": "/images/rflower8.webp",
+      "category": "realflower",
+      "description": "Tall, stately blue delphiniums showcasing cascading spires of rich sky-and-cobalt blossoms. Adds dramatic height and refined botanical elegance to any interior."
+    },
+    {
+      "id": "9",
+      "title": "Crochet sunFlower Bouquet",
+      "price": 999,
+      "img": "/images/cflower1.webp",
+      "category": "crochet",
+      "description": "Hand-crocheted golden sunflower bouquet crafted with soft cotton yarn that stays bright forever. A zero-maintenance keepsake gift filled with artisan warmth."
+    },
+    {
+      "id": "10",
+      "title": "Handmade roses Set",
+      "price": 899,
+      "img": "/images/cflower2.webp",
+      "category": "crochet",
+      "description": "A charming set of hand-knitted crochet roses featuring intricate layered petals and sturdy stems. Designed to preserve romantic memories without ever wilting."
+    },
+    {
+      "id": "11",
+      "title": "soft flower crochet",
+      "price": 1099,
+      "img": "/images/cflower3.webp",
+      "category": "crochet",
+      "description": "Plush, pastel-toned crochet blooms stitched by hand for a cozy and whimsical floral accent. Ideal for desk decor, gifting, or gentle nursery styling."
+    },
+    {
+      "id": "12",
+      "title": "White Lily Crochet",
+      "price": 1199,
+      "img": "/images/cflower4.webp",
+      "category": "crochet",
+      "description": "Gracefully sculpted white crochet lilies with lifelike curved petals crafted in fine yarn. Brings enduring serenity and handmade artistry to any living space."
+    },
+    {
+      "id": "13",
+      "title": "Mini Crochet Bouquet",
+      "price": 799,
+      "img": "/images/cflower5.webp",
+      "category": "crochet",
+      "description": "A petite, pocket-sized crochet flower bouquet featuring cheerful miniature blooms and delicate leaves. Perfect as a thoughtful desk companion or sweet token of appreciation."
+    },
+    {
+      "id": "14",
+      "title": "Elegant Crochet Orchid",
+      "price": 1299,
+      "img": "/images/cflower6.webp",
+      "category": "crochet",
+      "description": "Intricately woven crochet orchids mimicking exotic sculpted petals with refined artisan detail. Offers lasting botanical sophistication for modern shelves and coffee tables."
+    },
+    {
+      "id": "15",
+      "title": "Vintage Crochet Roses",
+      "price": 1399,
+      "img": "/images/cflower7.webp",
+      "category": "crochet",
+      "description": "Timeless vintage-inspired crochet roses crafted in muted, romantic shades for heirloom appeal. A heartfelt handmade alternative to fresh cut roses."
+    },
+    {
+      "id": "16",
+      "title": "Colorful Yarn Bouquet",
+      "price": 999,
+      "img": "/images/cflower8.webp",
+      "category": "crochet",
+      "description": "A joyful medley of multicolored yarn blossoms crocheted together into a lively, textured arrangement. Brings playful handmade color to bedrooms, studios, and gift boxes."
+    },
+    {
+      "id": "17",
+      "title": "Wedding Ring Box",
+      "price": 1999,
+      "img": "/images/wflower5.webp",
+      "category": "wedding",
+      "description": "An heirloom-style floral wedding ring box accented with delicate botanical details for your ceremony aisle. Keeps wedding bands nestled securely in timeless boutique style."
+    },
+    {
+      "id": "18",
+      "title": "Bridal Bouquet Keepsake",
+      "price": 2499,
+      "img": "/images/rflower2.webp",
+      "category": "wedding",
+      "description": "A handcrafted bridal bouquet keepsake designed to preserve the romance of your wedding day for years to come. Crafted with fine floral artistry and delicate ribbon finishing."
+    },
+    {
+      "id": "19",
+      "title": "Wedding Memory Frame",
+      "price": 1799,
+      "img": "/images/wflower6.webp",
+      "category": "wedding",
+      "description": "A refined wedding memory frame adorned with subtle floral accents to showcase cherished ceremony portraits. Complements classic and contemporary bridal aesthetics alike."
+    },
+    {
+      "id": "20",
+      "title": "sunflower",
+      "price": 1599,
+      "img": "/images/rflower4.webp",
+      "category": "wedding",
+      "description": "Cheerful golden wedding sunflowers styled to bring sunlit warmth to rustic ceremonies and bridal celebrations. Hand-finished for bright, joyful wedding decor."
+    },
+    {
+      "id": "21",
+      "title": "Wedding Candle Set",
+      "price": 1299,
+      "img": "/images/wflower1.webp",
+      "category": "wedding",
+      "description": "An elegant floral-inspired wedding candle set crafted to cast a warm, romantic glow across reception tables. Adds an intimate ambiance to unity ceremonies and evening dining."
+    },
+    {
+      "id": "22",
+      "title": "Engagement Photo Frame",
+      "price": 1499,
+      "img": "/images/wflower2.webp",
+      "category": "wedding",
+      "description": "A bespoke floral engagement photo frame celebrating newly announced love with subtle botanical charm. Makes a memorable keepsake gift for couples."
+    },
+    {
+      "id": "23",
+      "title": "Bride Keepsake Box",
+      "price": 1899,
+      "img": "/images/wflower3.webp",
+      "category": "wedding",
+      "description": "A luxury floral-trimmed bride keepsake box designed to safeguard veils, jewelry, vows, and wedding mementos. Finished with timeless BloomCraft elegance."
+    },
+    {
+      "id": "24",
+      "title": "Golden Wedding Decor",
+      "price": 2999,
+      "img": "/images/wflower4.webp",
+      "category": "wedding",
+      "description": "Opulent gold-accented floral wedding decor crafted to elevate ceremony arches and reception centerpieces. Designed to bring warm metallic radiance to milestone celebrations."
+    },
+    {
+      "title": "rose1",
+      "category": "crochet",
+      "price": "900",
+      "stock": "12",
+      "img": "images",
+      "description": "A classic crimson crochet rose individually hand-stitched with layered petals for lasting romance. Ideal as a single-stem keepsake or part of a custom bouquet.",
+      "id": "08628sFxUAo"
+    },
+    {
+      "title": "rose2",
+      "category": "crochet",
+      "price": "900",
+      "stock": "12",
+      "img": "images",
+      "description": "A soft blush-toned crochet rose crafted from fine cotton yarn with delicate leaf detailing. Made to stay fresh and vibrant forever on desks or bedside tables.",
+      "id": "4AMx1Lsa9LI"
+    },
+    {
+      "title": "rose3",
+      "category": "crochet",
+      "price": "900",
+      "stock": "12",
+      "img": "images",
+      "description": "An artisanal golden-accented crochet rose woven with care to capture timeless floral beauty. A thoughtful everlasting gift for special occasions.",
+      "id": "Bjpkv8Z69jo"
+    }
+  ]

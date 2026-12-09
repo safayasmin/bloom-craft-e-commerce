@@ -1,11 +1,11 @@
-
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Navbar from "../component/Navbar";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { useDispatch, useSelector } from "react-redux";
 import axios from "axios";
 import { clearCart } from "../redux/cartSlice";
+import { getAddresses } from "../services/addressApi";
 
 const Checkout = () => {
   
@@ -23,6 +23,74 @@ const Checkout = () => {
     pincode: "",
     payment: "cash",
   });
+
+// ---------------------
+
+
+const [addresses, setAddresses] = useState([]);
+const [selectedAddress, setSelectedAddress] = useState("");
+const [addressLoading, setAddressLoading] = useState(true);
+
+useEffect(() => {
+  const fetchAddresses = async () => {
+    try {
+      const data = await getAddresses();
+
+      const addressList = Array.isArray(data)
+        ? data
+        : data.results || [];
+
+      setAddresses(addressList);
+
+      // Default address automatically select cheyyuka
+      const defaultAddress = addressList.find(
+        (address) => address.is_default
+      );
+
+      if (defaultAddress) {
+        setSelectedAddress(String(defaultAddress.id));
+      }
+    } catch (error) {
+      console.error("Address fetch failed:", error);
+    } finally {
+      setAddressLoading(false);
+    }
+  };
+
+  if (user) {
+    fetchAddresses();
+  } else {
+    setAddressLoading(false);
+  }
+}, [user]);
+
+
+
+useEffect(() => {
+  const selected = addresses.find(
+    (address) => String(address.id) === selectedAddress
+  );
+
+  if (!selected) return;
+
+  setForm((prev) => ({
+    ...prev,
+    fullName: selected.full_name,
+    phone: selected.phone,
+    address: [
+      selected.house_name,
+      selected.street,
+    ].filter(Boolean).join(", "),
+    city: selected.city,
+    state: selected.state,
+    pincode: selected.pincode,
+  }));
+}, [selectedAddress, addresses]);
+
+
+
+
+
 
   const [popup, setPopup] = useState({
     show: false,
@@ -48,13 +116,22 @@ const Checkout = () => {
     (sum, item) => sum + item.price * item.quantity,
     0
   );
+const handleChange = (e) => {
+  const { name, value } = e.target;
 
-  const handleChange = (e) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
-  };
+  setForm((prev) => ({
+    ...prev,
+    [name]: value,
+  }));
+
+  // Shipping details manually edit cheythal
+  // saved address selection clear cheyyuka
+  if (name !== "payment") {
+    setSelectedAddress("");
+  }
+};
+
+
 
   // popup msg kanikan
   const showPopup = (message, type) => {
@@ -195,6 +272,75 @@ navigate("/order-success", {
             <h2 className="text-2xl mb-5">
               Shipping Details
             </h2>
+
+{/* 
+-------------- */}
+            {addressLoading ? (
+  <p className="text-gray-400">Loading addresses...</p>
+) : addresses.length > 0 ? (
+  <div className="mb-5 space-y-3">
+    <h3 className="font-semibold">Your Saved Addresses</h3>
+
+    {addresses.map((address) => (
+      <label
+        key={address.id}
+        className="block border border-gray-700 rounded-lg p-4 cursor-pointer"
+      >
+        <input
+          type="radio"
+          name="savedAddress"
+          value={address.id}
+          checked={selectedAddress === String(address.id)}
+          onChange={() => setSelectedAddress(String(address.id))}
+        />
+
+        <span className="ml-2 font-semibold">
+          {address.full_name}
+        </span>
+
+        {address.is_default && (
+          <span className="ml-2 text-[#d4af37]">Default</span>
+        )}
+
+        <p className="text-gray-400 ml-6">
+          {address.house_name}, {address.street}, {address.city},
+          {address.state} - {address.pincode}
+        </p>
+
+        <p className="text-gray-400 ml-6">{address.phone}</p>
+      </label>
+    ))}
+</div>
+) : (
+  <p className="text-gray-400 mb-4">
+    No saved addresses found. Enter your shipping details below.
+  </p>
+)}
+
+<button
+  type="button"
+  onClick={() => {
+    setSelectedAddress("");
+
+    setForm((prev) => ({
+      ...prev,
+      fullName: "",
+      phone: "",
+      address: "",
+      city: "",
+      state: "",
+      pincode: "",
+    }));
+  }}
+  className="text-[#d4af37] text-sm underline"
+>
+  Enter a different address
+</button>
+
+
+
+
+
 
               <div className="space-y-4">
               <input

@@ -1,3 +1,4 @@
+
 from rest_framework import serializers
 from .models import Profile
 
@@ -14,12 +15,18 @@ class ProfileSerializer(serializers.ModelSerializer):
         read_only=True
     )
 
+    is_staff = serializers.BooleanField(
+        source='user.is_staff',
+        read_only=True
+    )
+
     class Meta:
         model = Profile
         fields = [
             'id',
             'username',
             'email',
+            'is_staff',
             'phone',
             'avatar',
             'created_at',
@@ -30,6 +37,7 @@ class ProfileSerializer(serializers.ModelSerializer):
             'id',
             'username',
             'email',
+            'is_staff',
             'created_at',
             'updated_at',
         ]

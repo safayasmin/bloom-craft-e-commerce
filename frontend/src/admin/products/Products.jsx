@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import axios from "axios";
+import api from "../../services/authApi";
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -17,28 +17,31 @@ const Products = () => {
   const products = useSelector((state) => state.products.products);
 
   // Fetch Products
-  const getProducts = useCallback(async () => {
-    try {
-      const res = await axios.get("http://localhost:5000/Products");
-      dispatch(setProducts(res.data));
-    } catch (error) {
-      console.error("Error fetching products:", error);
-    }
-  }, [dispatch]);
+const getProducts = useCallback(async () => {
+  try {
+    const res = await api.get("/products/");
+    dispatch(setProducts(res.data));
+  } catch (error) {
+    console.error("Error fetching products:", error);
+  }
+}, [dispatch]);
+
+
 
   const handleDelete = async (id) => {
-    const confirmDelete = window.confirm(
-      "Are you sure you want to delete this product?"
-    );
-    if (!confirmDelete) return;
+  const confirmDelete = window.confirm(
+    "Are you sure you want to delete this product?"
+  );
 
-    try {
-      await axios.delete(`http://localhost:5000/Products/${id}`);
-      dispatch(deleteProduct(id));
-    } catch (error) {
-      console.error("Error deleting product:", error);
-    }
-  };
+  if (!confirmDelete) return;
+
+  try {
+    await api.delete(`/products/admin/${id}/`);
+    dispatch(deleteProduct(id));
+  } catch (error) {
+    console.error("Error deleting product:", error);
+  }
+};
 
   useEffect(() => {
     getProducts();

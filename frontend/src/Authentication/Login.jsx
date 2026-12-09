@@ -16,36 +16,7 @@ const Login = () => {
     password: "",
   });
 
-// After login redirect to wishlist/cart
-//  useEffect(() => {
-//   if (!user) return;
-//   const from = location.state?.from || "/home";
 
-//   navigate(from, { replace: true });
-// }, [user]);
-
-
-
-  // const handleSubmit = async (e) => {
-  //   e.preventDefault();
-
-  //   try {
-  //     await login(form.email, form.password);
-  //     toast.success("Login Success");
-
-  //     // Normal login → Home
-  //     if (!location.state?.action) {
-  //       navigate("/home", {
-  //         replace: true,
-  //       });
-  //     }
-
-  //   } catch (err) {
-  //     toast.error(
-  //       err.message || "Login Failed"
-  //     );
-  //   }
-  // };
 
 const handleSubmit = async (e) => {
   e.preventDefault();
@@ -54,11 +25,11 @@ const handleSubmit = async (e) => {
     const loggedUser = await login(form.email, form.password);
 
     console.log("Logged User:", loggedUser);
-console.log("Role:", loggedUser?.role);
+    console.log("Is Staff:", loggedUser?.is_staff);
 
     toast.success("Login Success");
 
-    if (loggedUser.role === "admin") {
+    if (loggedUser?.is_staff === true) {
       navigate("/admin/dashboard", { replace: true });
     } else {
       const from = location.state?.from || "/home";
@@ -66,7 +37,8 @@ console.log("Role:", loggedUser?.role);
     }
 
   } catch (err) {
-    toast.error(err.message || "Login Failed");
+    console.error("Login Error:", err);
+    toast.error(err.response?.data?.detail || "Login Failed");
   }
 };
 

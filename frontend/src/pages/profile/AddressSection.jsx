@@ -1,6 +1,7 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { FiCheck, FiEdit2, FiMapPin, FiPlus, FiTrash2, FiX } from "../../component/Icons";
+import { addAddress, updateAddress ,deleteAddress} from "../../services/addressApi";
 
 const EMPTY_FORM = {
   fullName: "",
@@ -61,88 +62,191 @@ const AddressSection = ({ addresses, onUpdateAddresses }) => {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSave = (e) => {
-    e.preventDefault();
-    if (!validate()) return;
 
-    const cleanAddress = {
-      ...form,
-      fullName: form.fullName.trim(),
-      phone: form.phone.trim(),
-      houseName: form.houseName.trim(),
-      street: form.street.trim(),
-      city: form.city.trim(),
-      state: form.state.trim(),
-      pinCode: form.pinCode.trim(),
-      country: form.country.trim(),
-    };
+// ----------------backend cnct for addrss
 
+const handleSave = async (e) => {
+  e.preventDefault();
+  if (!validate()) return;
+
+  const cleanAddress = {
+    ...form,
+    fullName: form.fullName.trim(),
+    phone: form.phone.trim(),
+    houseName: form.houseName.trim(),
+    street: form.street.trim(),
+    city: form.city.trim(),
+    state: form.state.trim(),
+    pinCode: form.pinCode.trim(),
+    country: form.country.trim(),
+  };
+
+  const payload = {
+    full_name: cleanAddress.fullName,
+    phone: cleanAddress.phone,
+    house_name: cleanAddress.houseName,
+    street: cleanAddress.street,
+    city: cleanAddress.city,
+    state: cleanAddress.state,
+    pincode: cleanAddress.pinCode,
+    country: cleanAddress.country,
+    is_default: addresses.length === 0
+      ? true
+      : cleanAddress.isDefault,
+  };
+
+  try {
     if (editingId) {
-      // API-ready hook point: PUT /api/addresses/:id/
-      const updated = addresses.map((item) => {
-        if (item.id === editingId) {
-          return { ...cleanAddress, id: editingId };
-        }
-        return cleanAddress.isDefault ? { ...item, isDefault: false } : item;
-      });
-      onUpdateAddresses(updated);
+      const response = await updateAddress(editingId, payload);
+
+      const updatedAddress = {
+        id: response.id,
+        fullName: response.full_name,
+        phone: response.phone,
+        houseName: response.house_name,
+        street: response.street,
+        city: response.city,
+        state: response.state,
+        pinCode: response.pincode,
+        country: response.country,
+        isDefault: response.is_default,
+      };
+
+      onUpdateAddresses((prev) =>
+        prev.map((item) =>
+          item.id === editingId
+            ? updatedAddress
+            : {
+                ...item,
+                isDefault: updatedAddress.isDefault
+                  ? false
+                  : item.isDefault,
+              }
+        )
+      );
+
       toast.success("Address updated");
     } else {
-      // API-ready hook point: POST /api/addresses/
+      const response = await addAddress(payload);
+
       const newAddress = {
-        ...cleanAddress,
-        id: `addr-${Date.now()}`,
-        isDefault: addresses.length === 0 ? true : cleanAddress.isDefault,
+        id: response.id,
+        fullName: response.full_name,
+        phone: response.phone,
+        houseName: response.house_name,
+        street: response.street,
+        city: response.city,
+        state: response.state,
+        pinCode: response.pincode,
+        country: response.country,
+        isDefault: response.is_default,
       };
-      const updated = newAddress.isDefault
-        ? [...addresses.map((a) => ({ ...a, isDefault: false })), newAddress]
-        : [...addresses, newAddress];
-      onUpdateAddresses(updated);
+
+      onUpdateAddresses((prev) => [
+        ...prev.map((item) => ({
+          ...item,
+          isDefault: newAddress.isDefault ? false : item.isDefault,
+        })),
+        newAddress,
+      ]);
+
       toast.success("New delivery address added");
     }
 
     closeForm();
-  };
+  } catch (error) {
+    console.error("Address save failed:", error.response?.data || error);
+    toast.error("Failed to save address. Please try again.");
+  }
+};
 
-  const handleDelete = (id) => {
-    // API-ready hook point: DELETE /api/addresses/:id/
+
+
+
+const handleDelete = async (id) => {
+  try {
+    // Backend-il ninn delete cheyyuka
+    await deleteAddress(id);
+
     const target = addresses.find((a) => a.id === id);
     const remaining = addresses.filter((a) => a.id !== id);
+
     if (target?.isDefault && remaining.length > 0) {
       remaining[0] = { ...remaining[0], isDefault: true };
     }
+
     onUpdateAddresses(remaining);
     toast.success("Address removed");
-  };
+  } catch (error) {
+    console.error("Address delete failed:", error.response?.data || error);
+    toast.error("Failed to delete address");
+  }
+};
 
-  const handleSetDefault = (id) => {
-    // API-ready hook point: PATCH /api/addresses/:id/set-default/
+
+
+ const handleSetDefault = async (id) => {
+  try {
+    // Backend-il default address update cheyyuka
+    await updateAddress(id, { is_default: true });
+
     const updated = addresses.map((a) => ({
       ...a,
       isDefault: a.id === id,
     }));
+
     onUpdateAddresses(updated);
     toast.success("Default delivery address updated");
-  };
+  } catch (error) {
+    console.error("Default address update failed:", error.response?.data || error);
+    toast.error("Failed to update default address");
+  }
+};
 
-  const fieldConfigs = [
-    { name: "fullName", label: "Full Name", placeholder: "Safa Yasmin" },
-    { name: "phone", label: "Phone Number", placeholder: "+91 98765 43210" },
-    {
-      name: "houseName",
-      label: "House Name / Building",
-      placeholder: "Rosewood Villa, Flat 4B",
-    },
-    {
-      name: "street",
-      label: "Street / Locality",
-      placeholder: "14 Blossom Avenue, Indiranagar",
-    },
-    { name: "city", label: "City", placeholder: "Bengaluru" },
-    { name: "state", label: "State", placeholder: "Karnataka" },
-    { name: "pinCode", label: "PIN Code", placeholder: "560038" },
-    { name: "country", label: "Country", placeholder: "India" },
-  ];
+
+
+const fieldConfigs = [
+  {
+    name: "fullName",
+    label: "Full Name",
+    placeholder: "Enter your full name",
+  },
+  {
+    name: "phone",
+    label: "Phone Number",
+    placeholder: "Enter 10-digit phone number",
+  },
+  {
+    name: "houseName",
+    label: "House Name / Building",
+    placeholder: "Enter house or building name",
+  },
+  {
+    name: "street",
+    label: "Street / Locality",
+    placeholder: "Enter street or locality",
+  },
+  {
+    name: "city",
+    label: "City",
+    placeholder: "Enter your city",
+  },
+  {
+    name: "state",
+    label: "State",
+    placeholder: "Enter your state",
+  },
+  {
+    name: "pinCode",
+    label: "PIN Code",
+    placeholder: "Enter 6-digit PIN code",
+  },
+  {
+    name: "country",
+    label: "Country",
+    placeholder: "Enter your country",
+  },
+];
 
   // Sort default address to the top for clarity
   const sortedAddresses = [...addresses].sort(

@@ -249,6 +249,12 @@ const handleWishlist = async () => {
     ₹{product.price}
   </p>
 </div>
+
+          {product.description && (
+            <p className="text-gray-400 text-xs mt-1.5 line-clamp-2">
+              {product.description}
+            </p>
+          )}
       
 
         </div>

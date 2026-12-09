@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import Navbar from "../../component/Navbar";
@@ -11,16 +11,21 @@ import {
   FiPackage,
   FiUser,
 } from "../../component/Icons";
+
+import { getAddresses } from "../../services/addressApi";
+
+
 import {
-  MOCK_ADDRESSES,
-  MOCK_ORDERS,
   MOCK_PROFILE,
+  MOCK_ORDERS,
   MOCK_WISHLIST,
 } from "../../data/profileDashboardMock";
+
 import ProfileSection from "./ProfileSection";
 import AddressSection from "./AddressSection";
 import WishlistSection from "./WishlistSection";
 import OrdersSection from "./OrdersSection";
+
 
 const NAV_ITEMS = [
   { id: "profile", label: "Profile", icon: FiUser },
@@ -37,13 +42,66 @@ const ProfileDashboard = () => {
 
   // API-ready local state initialized from temporary mock data
   // (hydrates username/email from logged-in user when available)
-  const [profile, setProfile] = useState(() => ({
-    ...MOCK_PROFILE,
-    username: user?.username || MOCK_PROFILE.username,
-    email: user?.email || MOCK_PROFILE.email,
-    phone: user?.phone || MOCK_PROFILE.phone,
+const [profile, setProfile] = useState(() => ({
+  ...MOCK_PROFILE,
+  username: user?.username || MOCK_PROFILE.username,
+  email: user?.email || MOCK_PROFILE.email,
+  phone: user?.phone || MOCK_PROFILE.phone,
+  avatar: user?.avatar || MOCK_PROFILE.avatar,
+}));
+
+
+useEffect(() => {
+  if (!user) return;
+
+  setProfile((prev) => ({
+    ...prev,
+    username: user.username || prev.username,
+    email: user.email || prev.email,
+    phone: user.phone || "",
+    avatar: user.avatar || "",
   }));
-  const [addresses, setAddresses] = useState(MOCK_ADDRESSES);
+}, [user]);
+
+const [addresses, setAddresses] = useState([]);
+// ---------
+
+useEffect(() => {
+  const fetchAddresses = async () => {
+    if (!user) return;
+
+    try {
+      const data = await getAddresses();
+
+      const addressList = Array.isArray(data)
+        ? data
+        : data.results || [];
+
+      const formattedAddresses = addressList.map((address) => ({
+        id: address.id,
+        fullName: address.full_name,
+        phone: address.phone,
+        houseName: address.house_name,
+        street: address.street,
+        city: address.city,
+        state: address.state,
+        pinCode: address.pincode,
+        country: address.country,
+        isDefault: address.is_default,
+      }));
+
+      setAddresses(formattedAddresses);
+    } catch (error) {
+      console.error("Address fetch failed:", error);
+    }
+  };
+
+  fetchAddresses();
+}, [user]);
+
+
+
+
   const [wishlist, setWishlist] = useState(MOCK_WISHLIST);
   const [orders] = useState(MOCK_ORDERS);
 

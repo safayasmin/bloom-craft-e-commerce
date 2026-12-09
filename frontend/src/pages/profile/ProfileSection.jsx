@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { FiCamera, FiCheck, FiEdit2, FiMail, FiPhone, FiUser, FiX } from "../../component/Icons";
+import api from "../../services/authApi";
 
 const ProfileSection = ({ profile, onUpdateProfile }) => {
   const [isEditing, setIsEditing] = useState(false);
@@ -35,43 +36,79 @@ const ProfileSection = ({ profile, onUpdateProfile }) => {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSave = (e) => {
-    e.preventDefault();
-    if (!validate()) return;
+  const handleSave = async (e) => {
+  e.preventDefault();
 
-    // API-ready hook point: replace with PATCH /api/accounts/profile/
+  if (!validate()) return;
+
+  try {
+    const response = await api.patch("/profiles/me/", {
+      phone: form.phone.trim(),
+    });
+
     onUpdateProfile({
       ...profile,
-      username: form.username.trim(),
-      email: form.email.trim(),
-      phone: form.phone.trim(),
-      avatar: form.avatar,
+      ...response.data,
     });
+
+    setForm((prev) => ({
+      ...prev,
+      ...response.data,
+    }));
+
     setIsEditing(false);
     toast.success("Profile updated successfully");
-  };
+  } catch (error) {
+    console.error("Profile update failed:", error);
+    toast.error("Failed to update profile");
+  }
+};
 
-  const handleAvatarChange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please choose an image file");
-      return;
-    }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      const updatedAvatar = reader.result;
-      setForm((prev) => ({ ...prev, avatar: updatedAvatar }));
-      if (!isEditing) {
-        onUpdateProfile({ ...profile, avatar: updatedAvatar });
-        toast.success("Profile photo updated");
-      }
-    };
-    reader.readAsDataURL(file);
+ const handleAvatarChange = async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    toast.error("Please choose an image file");
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    toast.error("Image size should be less than 5MB");
+    return;
+  }
+
+  try {
+    const formData = new FormData();
+    formData.append("avatar", file);
+
+    const response = await api.patch("/profiles/me/", formData);
+
+    onUpdateProfile({
+      ...profile,
+      ...response.data,
+    });
+
+    setForm((prev) => ({
+      ...prev,
+      ...response.data,
+    }));
+
+    toast.success("Profile photo updated successfully");
+  } catch (error) {
+    console.error("Avatar upload failed:", error);
+    toast.error(
+      error.response?.data?.avatar?.[0] || "Failed to upload profile photo"
+    );
+  } finally {
     e.target.value = "";
-  };
+  }
+};
+
+
+
 
   const currentAvatar = isEditing ? form.avatar : profile.avatar;
 

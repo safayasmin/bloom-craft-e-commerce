@@ -2,7 +2,8 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { lazy, Suspense, useEffect } from "react";
 import { useDispatch } from "react-redux";
-import axios from "axios";
+import { getCart } from "./services/cartApi";
+import { getWishlist } from "./services/wishlistApi";
 
 import { setCart } from "./redux/cartSlice";
 import { setWishlist } from "./redux/wishlistSlice";
@@ -44,30 +45,40 @@ function App() {
   const { user } = useAuth();
   const dispatch = useDispatch();
 
-  useEffect(() => {
-    if (!user) return;
+  
 
-    let isMounted = true;
-    const loadUserData = async () => {
-      try {
-        const [cartRes, wishlistRes] = await Promise.all([
-          axios.get(`http://localhost:5000/cart?userId=${user.id}`),
-          axios.get(`http://localhost:5000/wishlist?userId=${user.id}`),
-        ]);
-        if (isMounted) {
-          dispatch(setCart(cartRes.data));
-          dispatch(setWishlist(wishlistRes.data));
-        }
-      } catch (err) {
-        console.error("Error loading user cart/wishlist:", err);
+useEffect(() => {
+  if (!user) {
+    dispatch(setCart([]));
+    dispatch(setWishlist([]));
+    return;
+  }
+
+  let isMounted = true;
+
+  const loadUserData = async () => {
+    try {
+      const [cartData, wishlistData] = await Promise.all([
+        getCart(),
+        getWishlist(),
+      ]);
+
+      if (isMounted) {
+        dispatch(setCart(cartData));
+        dispatch(setWishlist(wishlistData));
       }
-    };
+    } catch (error) {
+      console.error("Error loading user cart/wishlist:", error);
+    }
+  };
 
-    loadUserData();
-    return () => {
-      isMounted = false;
-    };
-  }, [user, dispatch]);
+  loadUserData();
+
+  return () => {
+    isMounted = false;
+  };
+}, [user, dispatch]);
+
 
   return (
     <>

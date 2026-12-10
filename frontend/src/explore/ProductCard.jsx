@@ -1,16 +1,22 @@
-
 import React from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { addToCart, getCart } from "../services/cartApi";
-import { setCart } from "../redux/cartSlice";
-
 import { useDispatch, useSelector } from "react-redux";
-import { setWishlist } from "../redux/wishlistSlice";
 
+import { addToCart, getCart } from "../services/cartApi";
+import {
+  getWishlist,
+  addToWishlist,
+  removeFromWishlist,
+} from "../services/wishlistApi";
+
+import { setCart } from "../redux/cartSlice";
+import { setWishlist } from "../redux/wishlistSlice";
 
 import { useAuth } from "../contexts/AuthContext";
 import toast from "react-hot-toast";
+
+document
 
 const ProductCard = ({ product, index = 0 }) => {
   const navigate = useNavigate();
@@ -35,12 +41,11 @@ const isInCart = cart.some(
 // JavaScript Array Method.
 // Array-ൽ കുറഞ്ഞത് ഒരു item condition satisfy ചെയ്യുന്നുണ്ടോ
   
-
-  const isWishlisted = wishlist.some(
-  (item) => item.productId === product.id
+const isWishlisted = wishlist.some(
+  (item) => Number(item.product?.id) === Number(product.id)
 );
 
- 
+
 const handleCart = async () => {
   if (!user) {
     navigate("/login");
@@ -72,36 +77,45 @@ const handleCart = async () => {
 };
 
 
+
+
 const handleWishlist = async () => {
-  if (isWishlisted) return;
   if (!user) {
     navigate("/login");
     return;
   }
 
-  const res = await axios.get(
-    `http://localhost:5000/wishlist?userId=${user.id}&productId=${product.id}`
-  );
+  try {
+    if (isWishlisted) {
+      const existingItem = wishlist.find(
+        (item) => Number(item.product?.id) === Number(product.id)
+      );
 
-  if (res.data.length > 0) {
-    return;
+      await removeFromWishlist(existingItem.id);
+
+      const updatedWishlist = await getWishlist();
+      dispatch(setWishlist(updatedWishlist));
+
+      toast.success("Removed from wishlist");
+    } else {
+      const response = await addToWishlist(product.id);
+
+      const updatedWishlist = await getWishlist();
+      dispatch(setWishlist(updatedWishlist));
+
+      if (response.message === "Already in wishlist") {
+        toast("Product is already in your wishlist");
+      } else {
+        toast.success("Added to wishlist");
+      }
+    }
+  } catch (error) {
+    console.error("Wishlist error:", error);
+    toast.error("Unable to update wishlist");
   }
-
-  await axios.post("http://localhost:5000/wishlist", {
-    userId: user.id,
-    productId: product.id,
-    title: product.title,
-    price: product.price,
-    img: product.img,
-    category: product.category,
-  });
-
-  const updated = await axios.get(
-    `http://localhost:5000/wishlist?userId=${user.id}`
-  );
-
-  dispatch(setWishlist(updated.data));
 };
+
+
 
   return (
     <motion.div
@@ -164,30 +178,31 @@ const handleWishlist = async () => {
           />
 
           {/* Wishlist */}
-         <button
-       onClick={handleWishlist}
-        disabled={isWishlisted}
-            className="
-              absolute
-              top-4
-              right-4
-              w-11
-              h-11
-              rounded-full
-              bg-black/70
-              backdrop-blur-md
-              flex
-              items-center
-              justify-center
-              text-xl
-              transition
-              duration-300
-              hover:scale-125
-              hover:rotate-12
-            "
-          >
-            {isWishlisted ? "❤️" : "🤍"}
-          </button>
+      
+<button
+  onClick={handleWishlist}
+  className="
+    absolute
+    top-4
+    right-4
+    w-11
+    h-11
+    rounded-full
+    bg-black/70
+    backdrop-blur-md
+    flex
+    items-center
+    justify-center
+    text-xl
+    transition
+    duration-300
+    hover:scale-125
+    hover:rotate-12
+  "
+>
+  {isWishlisted ? "❤️" : "🤍"}
+</button>
+
 
           {/* Category */}
           <span

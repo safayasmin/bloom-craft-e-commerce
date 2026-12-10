@@ -1,14 +1,24 @@
 
-import { useEffect } from "react";
-import Navbar from "../component/Navbar";
-import axios from "axios";
-
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+
+import Navbar from "../component/Navbar";
 import { useAuth } from "../contexts/AuthContext";
 
-import { useSelector, useDispatch } from "react-redux";
-import { removeFromWishlist } from "../redux/wishlistSlice";
+import {
+  getWishlist,
+  removeFromWishlist,
+} from "../services/wishlistApi";
+
+import {
+  addToCart,
+  getCart,
+} from "../services/cartApi";
+
+import { setWishlist } from "../redux/wishlistSlice";
 import { setCart } from "../redux/cartSlice";
+
 import toast from "react-hot-toast";
 
 const Wishlist = () => {
@@ -16,57 +26,113 @@ const Wishlist = () => {
   const dispatch = useDispatch();
   const { user } = useAuth();
 
+  const [loading, setLoading] = useState(true);
+  const [removingId, setRemovingId] = useState(null);
+  const [addingProductId, setAddingProductId] = useState(null);
+
   const cart = useSelector((state) => state.cart.cart);
-  
   const wishlist = useSelector(
     (state) => state.wishlist.wishlist
   );
 
+  // Load wishlist from Django backend
   useEffect(() => {
     if (!user) {
       navigate("/login", { replace: true });
+      return;
     }
-  }, [user, navigate]);
 
+    let isMounted = true;
+
+    const loadWishlist = async () => {
+      try {
+        setLoading(true);
+
+        const data = await getWishlist();
+
+        if (isMounted) {
+          dispatch(setWishlist(data));
+        }
+      } catch (error) {
+        console.error("Wishlist loading error:", error);
+        toast.error("Unable to load wishlist");
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadWishlist();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [user, navigate, dispatch]);
+
+  // Add product to cart
   const handleAddToCart = async (product) => {
-    // Redux cart-il already undo?
+    if (!user) {
+      navigate("/login");
+      return;
+    }
+
     const alreadyInCart = cart.some(
-      (item) => item.productId === product.productId
+      (item) => Number(item.product?.id) === Number(product.id)
     );
 
     if (alreadyInCart) {
-      toast.error("Product is already in Cart");
+      toast.error("Product is already in cart");
       navigate("/cart");
       return;
     }
 
     try {
-      await axios.post("http://localhost:5000/cart", {
-        userId: user.id,
-        productId: product.productId,
-        title: product.title,
-        price: product.price,
-        img: product.img,
-        category: product.category,
-        quantity: 1,
-      });
+      setAddingProductId(product.id);
 
-      const updated = await axios.get(
-        `http://localhost:5000/cart?userId=${user.id}`
+      await addToCart(product.id, 1);
+
+      const updatedCart = await getCart();
+
+      dispatch(setCart(updatedCart));
+
+      toast.success("Added to cart successfully");
+    } catch (error) {
+      console.error("Add to cart error:", error);
+
+      const message = error.response?.data?.product ||
+        error.response?.data?.quantity ||
+        error.response?.data?.detail;
+
+      toast.error(
+        Array.isArray(message) ? message[0] :
+        typeof message === "string" ? message :
+        "Unable to add product to cart"
       );
-
-      dispatch(setCart(updated.data));
-      toast.success("Added to Cart");
-    } catch (err) {
-      console.error("Add to cart error:", err);
-      toast.error("Something went wrong");
+    } finally {
+      setAddingProductId(null);
     }
   };
 
-const handleRemove = async (id) => {
-  await axios.delete(`http://localhost:5000/wishlist/${id}`);
-  dispatch(removeFromWishlist(id));
-};
+  // Remove product from wishlist
+  const handleRemove = async (id) => {
+    try {
+      setRemovingId(id);
+
+      await removeFromWishlist(id);
+
+      const updatedWishlist = await getWishlist();
+
+      dispatch(setWishlist(updatedWishlist));
+
+      toast.success("Removed from wishlist");
+    } catch (error) {
+      console.error("Wishlist remove error:", error);
+      toast.error("Unable to remove from wishlist");
+    } finally {
+      setRemovingId(null);
+    }
+  };
 
   return (
     <>
@@ -80,46 +146,73 @@ const handleRemove = async (id) => {
           My Wishlist ❤️
         </h1>
 
-        {wishlist.length === 0 ? (
+        {loading ? (
+          <p className="text-gray-400 text-center text-xl">
+            Loading wishlist...
+          </p>
+        ) : wishlist.length === 0 ? (
           <h2 className="text-gray-400 text-center text-2xl">
             No products in wishlist
           </h2>
         ) : (
-          <div className="grid md:grid-cols-4 gap-6">
-            {wishlist.map((p) => (
-              <div
-                key={p.id}
-                className="bg-black/40 p-3 rounded-xl border border-[#d4af37]/20"
-              >
-                <img
-                  src={p.img}
-                  alt={p.title}
-                  className="w-full h-[280px] object-cover rounded-lg"
-                />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {wishlist.map((item) => {
+              const product = item.product;
 
-                <div className="flex justify-between mt-4">
-                  <h3 className="text-white">{p.title}</h3>
+              if (!product) return null;
 
-                  <span className="text-[#d4af37]">
-                    ₹{p.price}
-                  </span>
+              return (
+                <div
+                  key={item.id}
+                  className="bg-black/40 p-3 rounded-xl border border-[#d4af37]/20"
+                >
+                  <img
+                    src={product.img}
+                    alt={product.title}
+                    className="w-full h-[280px] object-cover rounded-lg"
+                    loading="lazy"
+                  />
+
+                  <div className="flex justify-between items-start gap-3 mt-4">
+                    <h3 className="text-white">
+                      {product.title}
+                    </h3>
+
+                    <span className="text-[#d4af37] whitespace-nowrap">
+                      ₹{product.price}
+                    </span>
+                  </div>
+
+
+
+                  {product.description && (
+  <p className="text-gray-400 text-sm mt-2 line-clamp-3">
+    {product.description}
+  </p>
+)}
+
+                  <button
+                    onClick={() => handleRemove(item.id)}
+                    disabled={removingId === item.id}
+                    className="text-red-400 mt-3 disabled:opacity-50"
+                  >
+                    {removingId === item.id
+                      ? "Removing..."
+                      : "Remove ❌"}
+                  </button>
+
+                  <button
+                    onClick={() => handleAddToCart(product)}
+                    disabled={addingProductId === product.id}
+                    className="w-full mt-4 py-3 bg-[#d4af37] text-black rounded-lg font-semibold disabled:opacity-50"
+                  >
+                    {addingProductId === product.id
+                      ? "Adding..."
+                      : "ADD TO CART"}
+                  </button>
                 </div>
-
-                <button
-                  onClick={() => handleRemove(p.id)}
-                  className="text-red-400 mt-2"
-                >
-                  Remove ❌
-                </button>
-
-                <button
-                  onClick={() => handleAddToCart(p)}
-                  className="w-full mt-4 py-3 bg-[#d4af37] text-black rounded-lg font-semibold"
-                >
-                  ADD TO CART
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

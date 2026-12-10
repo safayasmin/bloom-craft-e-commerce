@@ -1,17 +1,19 @@
+
 from rest_framework import serializers
 from products.models import Product
-from .models import WishlistItem
 from products.serializers import ProductSerializer
+from .models import WishlistItem
 
 
 class WishlistSerializer(serializers.ModelSerializer):
 
     product = ProductSerializer(read_only=True)
+
     product_id = serializers.PrimaryKeyRelatedField(
-    queryset=Product.objects.filter(is_active=True),
-    source='product',
-    write_only=True
-)
+        queryset=Product.objects.filter(is_active=True),
+        source='product',
+        write_only=True
+    )
 
     class Meta:
         model = WishlistItem

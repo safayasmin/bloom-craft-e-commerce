@@ -151,6 +151,16 @@ const Cart = () => {
                       {item.product.title}
                     </h2>
 
+
+{item.product.description && (
+  <p className="text-gray-400 text-sm mt-2 line-clamp-3">
+    {item.product.description}
+  </p>
+)}
+
+
+
+
                     <p className="text-[#d4af37] text-xl mt-2">
                       ₹{item.product.price}
                     </p>

@@ -112,10 +112,12 @@ useEffect(() => {
   }
 
  
-  const total = cart.reduce(
-    (sum, item) => sum + item.price * item.quantity,
-    0
-  );
+ const total = cart.reduce(
+  (sum, item) =>
+    sum + Number(item.product.price) * item.quantity,
+  0
+);
+
 const handleChange = (e) => {
   const { name, value } = e.target;
 
@@ -150,8 +152,10 @@ const handleChange = (e) => {
     }, 2500);
   };
 
+
+
+
 const handleSubmit = async () => {
- 
   if (
     !form.fullName.trim() ||
     !form.phone.trim() ||
@@ -176,73 +180,37 @@ const handleSubmit = async () => {
     return;
   }
 
-
+  if (!cart.length) {
+    showPopup("Your cart is empty.", "error");
+    return;
+  }
 
   if (form.payment === "cash") {
-   
-
- const newOrder = {
-  orderId: Date.now(),
-
-  user: user.id,
-  userId: user.id,
-  username: user.username,
-  email: user.email,
-
-  payment: "Cash on Delivery",
-
-  total,
-
-  productCount: cart.length,
-
-  items: cart,    // items use cheyyuka
-
-
-
-    address: {
-    fullName: form.fullName,
-    phone: form.phone,
-    address: form.address,
-    city: form.city,
-    state: form.state,
-    pincode: form.pincode,
-  },
-
-  // 👇 Add this
-  status: "Order Placed",
-
-  createdAt: new Date().toISOString(),
-};
-
-
-await axios.post("http://localhost:5000/orders", newOrder);
-
-// Cart database-il ninn products delete cheyyuka
-for (const item of cart) {
-  await axios.delete(`http://localhost:5000/cart/${item.id}`);
-}
-
-// Redux cart clear
-dispatch(clearCart());
-
-navigate("/order-success", {
-  state: newOrder,
-  // newOrder next page-lek send cheyyunnu.
-});
-
+    showPopup(
+      "Order placement is temporarily unavailable. Please try again later.",
+      "error"
+    );
     return;
   }
 
   if (form.payment === "razorpay") {
-    navigate("/razorpay", {
-      state: {
-        form,
-        cart,
-        total,
-      },
-    });
+    showPopup(
+      "Payment integration is not ready yet.",
+      "error"
+    );
+    return;
   }
 };
+
+
+
+
+
+
+
+
+
+
 
   return (
     <>
@@ -439,29 +407,38 @@ navigate("/order-success", {
                   key={item.id}
                   className="flex gap-4 border-b border-gray-700 pb-4"
                 >
-                  <img
-                    src={item.img}
-                    alt={item.title}
-                    className="w-24 h-24 rounded-lg object-cover"
-                  />
 
-                  <div className="flex-1">
-                    <h3 className="text-lg">
-                      {item.title}
-                    </h3>
 
-                    <p className="text-[#d4af37]">
-                      ₹{item.price}
-                    </p>
 
-                    <p>
-                      Qty : {item.quantity}
-                    </p>
+               <img
+  src={item.product.img}
+  alt={item.product.title}
+  className="w-24 h-24 rounded-lg object-cover"
+/>
 
-                    <p className="font-semibold">
-                      ₹{item.price * item.quantity}
-                    </p>
-                  </div>
+<div className="flex-1">
+  <h3 className="text-lg">
+    {item.product.title}
+  </h3>
+
+  <p className="text-gray-400 text-sm mt-1">
+    {item.product.description}
+  </p>
+
+  <p className="text-[#d4af37]">
+    ₹{Number(item.product.price).toFixed(2)}
+  </p>
+
+  <p>
+    Qty: {item.quantity}
+  </p>
+
+  <p className="font-semibold">
+    ₹{(Number(item.product.price) * item.quantity).toFixed(2)}
+  </p>
+</div>
+
+
                 </div>
               ))}
             </div>

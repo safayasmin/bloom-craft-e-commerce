@@ -2,11 +2,12 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import { addToCart, getCart } from "../services/cartApi";
+import { setCart } from "../redux/cartSlice";
 
-import axios from "axios";
 import { useDispatch, useSelector } from "react-redux";
 import { setWishlist } from "../redux/wishlistSlice";
-import { setCart } from "../redux/cartSlice";
+
 
 import { useAuth } from "../contexts/AuthContext";
 import toast from "react-hot-toast";
@@ -27,7 +28,7 @@ const cart = useSelector(
 );
 
 const isInCart = cart.some(
-  (item) => item.productId === product.id
+  (item) => item.product.id === product.id
 );
 
 //   some()
@@ -41,38 +42,33 @@ const isInCart = cart.some(
 
  
 const handleCart = async () => {
-  if (isInCart) {
-    toast.success("Item already in cart")
-    return
-  };
   if (!user) {
     navigate("/login");
     return;
   }
 
-  const res = await axios.get(
-    `http://localhost:5000/cart?userId=${user.id}&productId=${product.id}`
-  );
-
-  if (res.data.length > 0) {
+  if (isInCart) {
+    toast.success("Item already in cart");
     return;
   }
 
-  await axios.post("http://localhost:5000/cart", {
-    userId: user.id,
-    productId: product.id,
-    title: product.title,
-    price: product.price,
-    img: product.img,
-    category: product.category,
-    quantity: 1,
-  });
+  try {
+    await addToCart(product.id, 1);
 
-  const updated = await axios.get(
-    `http://localhost:5000/cart?userId=${user.id}`
-  );
+    const updatedCart = await getCart();
 
-  dispatch(setCart(updated.data));
+    dispatch(setCart(updatedCart));
+
+    toast.success("Added to cart successfully");
+  } catch (error) {
+    console.error("Error adding to cart:", error);
+
+    toast.error(
+      error.response?.data?.quantity?.[0] ||
+      error.response?.data?.detail ||
+      "Unable to add product to cart"
+    );
+  }
 };
 
 

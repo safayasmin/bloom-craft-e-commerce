@@ -1,13 +1,18 @@
+
 import { useEffect } from "react";
 import Navbar from "../component/Navbar";
 
-import axios from "axios";
+import {
+  getCart,
+  updateCartItem,
+  removeCartItem,
+} from "../services/cartApi";
+
 import { useDispatch, useSelector } from "react-redux";
 import {
-  decreaseQuantity,
-  increaseQuantity,
   removeFromCart,
   setCart,
+  updateCartQuantity,
 } from "../redux/cartSlice";
 
 import { useNavigate } from "react-router-dom";
@@ -16,13 +21,11 @@ import { useAuth } from "../contexts/AuthContext";
 const Cart = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-
   const dispatch = useDispatch();
 
-  const cart = useSelector(
-    (state) => state.cart.cart
-  );
+  const cart = useSelector((state) => state.cart.cart);
 
+  // Fetch cart from Django backend
   useEffect(() => {
     if (!user) {
       navigate("/login", { replace: true });
@@ -30,57 +33,88 @@ const Cart = () => {
     }
 
     let isMounted = true;
+
     const loadCart = async () => {
       try {
-        const res = await axios.get(
-          `http://localhost:5000/cart?userId=${user.id}`
-        );
+        const data = await getCart();
+
         if (isMounted) {
-          dispatch(setCart(res.data));
+          dispatch(setCart(data));
         }
-      } catch (err) {
-        console.error("Error loading cart:", err);
+      } catch (error) {
+        console.error("Error loading cart:", error);
       }
     };
 
     loadCart();
+
     return () => {
       isMounted = false;
     };
   }, [user, dispatch, navigate]);
 
-
+  // Total items
   const totalItems = cart.reduce(
-  (total, item) => total + item.quantity,
-  0
-);
-
-  const totalPrice = cart.reduce(
-    (total, item) => total + item.price * item.quantity,
+    (total, item) => total + item.quantity,
     0
   );
+
+  // Total price
+  const totalPrice = cart.reduce(
+    (total, item) =>
+      total + Number(item.product.price) * item.quantity,
+    0
+  );
+
+  // Remove item from PostgreSQL
   const handleRemove = async (id) => {
-  await axios.delete(`http://localhost:5000/cart/${id}`);
-  dispatch(removeFromCart(id));
-};
+    try {
+      await removeCartItem(id);
+      dispatch(removeFromCart(id));
+    } catch (error) {
+      console.error("Error removing cart item:", error);
+    }
+  };
 
-const handleIncrease = async (p) => {
-  await axios.patch(`http://localhost:5000/cart/${p.id}`, {
-    quantity: p.quantity + 1,
-  });
+  // Increase quantity in PostgreSQL
+  const handleIncrease = async (item) => {
+    try {
+      const updatedItem = await updateCartItem(
+        item.id,
+        item.quantity + 1
+      );
 
-  dispatch(increaseQuantity(p.productId));
-};
+      dispatch(
+        updateCartQuantity({
+          id: updatedItem.id,
+          quantity: updatedItem.quantity,
+        })
+      );
+    } catch (error) {
+      console.error("Error increasing quantity:", error);
+    }
+  };
 
-const handleDecrease = async (p) => {
-  if (p.quantity === 1) return;
+  // Decrease quantity in PostgreSQL
+  const handleDecrease = async (item) => {
+    if (item.quantity <= 1) return;
 
-  await axios.patch(`http://localhost:5000/cart/${p.id}`, {
-    quantity: p.quantity - 1,
-  });
+    try {
+      const updatedItem = await updateCartItem(
+        item.id,
+        item.quantity - 1
+      );
 
-  dispatch(decreaseQuantity(p.productId));
-};
+      dispatch(
+        updateCartQuantity({
+          id: updatedItem.id,
+          quantity: updatedItem.quantity,
+        })
+      );
+    } catch (error) {
+      console.error("Error decreasing quantity:", error);
+    }
+  };
 
   return (
     <>
@@ -101,56 +135,57 @@ const handleDecrease = async (p) => {
         ) : (
           <>
             <div className="max-w-6xl mx-auto space-y-6">
-              {cart.map((p) => (
+              {cart.map((item) => (
                 <div
-                  key={p.id}
+                  key={item.id}
                   className="bg-black/40 border border-[#d4af37]/20 rounded-xl p-6 flex flex-col md:flex-row gap-8"
                 >
                   <img
-                    src={p.img}
-                    alt={p.title}
+                    src={item.product.img}
+                    alt={item.product.title}
                     className="w-[240px] h-[240px] object-cover rounded-xl"
                   />
 
                   <div className="flex-1">
                     <h2 className="text-white text-3xl">
-                      {p.title}
+                      {item.product.title}
                     </h2>
 
                     <p className="text-[#d4af37] text-xl mt-2">
-                      ₹{p.price}
+                      ₹{item.product.price}
                     </p>
 
                     <div className="flex items-center gap-4 mt-5">
                       <button
-                       onClick={() => handleDecrease(p)}
-
-                        className="w-10 h-10 bg-gray-700 text-white rounded-lg"
+                        onClick={() => handleDecrease(item)}
+                        disabled={item.quantity <= 1}
+                        className="w-10 h-10 bg-gray-700 text-white rounded-lg disabled:opacity-50"
                       >
                         -
                       </button>
 
                       <span className="text-white text-xl">
-                        {p?.quantity}
+                        {item.quantity}
                       </span>
 
                       <button
-                       onClick={() => handleIncrease(p)}
+                        onClick={() => handleIncrease(item)}
                         className="w-10 h-10 bg-gray-700 text-white rounded-lg"
                       >
-                      +
+                        +
                       </button>
                     </div>
 
                     <p className="text-white mt-5">
-                      Subtotal: ₹{p.price * p.quantity}
+                      Subtotal: ₹
+                      {Number(item.product.price) * item.quantity}
                     </p>
 
                     <button
-                      onClick={() => handleRemove(p.id)}
+                      onClick={() => handleRemove(item.id)}
                       className="text-red-500 mt-3"
                     >
-                    Remove
+                      Remove
                     </button>
                   </div>
                 </div>

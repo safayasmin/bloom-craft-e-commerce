@@ -1,18 +1,18 @@
+
 import React, { useState, useEffect } from "react";
 import Navbar from "../component/Navbar";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { useDispatch, useSelector } from "react-redux";
-import axios from "axios";
 import { clearCart } from "../redux/cartSlice";
 import { getAddresses } from "../services/addressApi";
+import api from "../services/authApi";
 
 const Checkout = () => {
-  
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { user } = useAuth();
- const cart = useSelector(state => state.cart.cart)
+  const cart = useSelector((state) => state.cart.cart);
 
   const [form, setForm] = useState({
     fullName: "",
@@ -24,118 +24,69 @@ const Checkout = () => {
     payment: "cash",
   });
 
-// ---------------------
-
-
-const [addresses, setAddresses] = useState([]);
-const [selectedAddress, setSelectedAddress] = useState("");
-const [addressLoading, setAddressLoading] = useState(true);
-
-useEffect(() => {
-  const fetchAddresses = async () => {
-    try {
-      const data = await getAddresses();
-
-      const addressList = Array.isArray(data)
-        ? data
-        : data.results || [];
-
-      setAddresses(addressList);
-
-      // Default address automatically select cheyyuka
-      const defaultAddress = addressList.find(
-        (address) => address.is_default
-      );
-
-      if (defaultAddress) {
-        setSelectedAddress(String(defaultAddress.id));
-      }
-    } catch (error) {
-      console.error("Address fetch failed:", error);
-    } finally {
-      setAddressLoading(false);
-    }
-  };
-
-  if (user) {
-    fetchAddresses();
-  } else {
-    setAddressLoading(false);
-  }
-}, [user]);
-
-
-
-useEffect(() => {
-  const selected = addresses.find(
-    (address) => String(address.id) === selectedAddress
-  );
-
-  if (!selected) return;
-
-  setForm((prev) => ({
-    ...prev,
-    fullName: selected.full_name,
-    phone: selected.phone,
-    address: [
-      selected.house_name,
-      selected.street,
-    ].filter(Boolean).join(", "),
-    city: selected.city,
-    state: selected.state,
-    pincode: selected.pincode,
-  }));
-}, [selectedAddress, addresses]);
-
-
-
-
-
+  const [addresses, setAddresses] = useState([]);
+  const [selectedAddress, setSelectedAddress] = useState("");
+  const [addressLoading, setAddressLoading] = useState(true);
 
   const [popup, setPopup] = useState({
     show: false,
-    message: "", 
+    message: "",
     type: "",
   });
 
-  if (cart.length === 0) {
-    return (
-      <>
-        <Navbar />
-        <div className="min-h-screen bg-[#131313] flex items-center justify-center">
-          <h1 className="text-white text-3xl">
-            Your cart is empty
-          </h1>
-        </div>
-      </>
+  useEffect(() => {
+    const fetchAddresses = async () => {
+      try {
+        const data = await getAddresses();
+
+        const addressList = Array.isArray(data)
+          ? data
+          : data.results || [];
+
+        setAddresses(addressList);
+
+        const defaultAddress = addressList.find(
+          (address) => address.is_default
+        );
+
+        if (defaultAddress) {
+          setSelectedAddress(String(defaultAddress.id));
+        }
+      } catch (error) {
+        console.error("Address fetch failed:", error);
+      } finally {
+        setAddressLoading(false);
+      }
+    };
+
+    if (user) {
+      fetchAddresses();
+    } else {
+      setAddressLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    const selected = addresses.find(
+      (address) => String(address.id) === selectedAddress
     );
-  }
 
- 
- const total = cart.reduce(
-  (sum, item) =>
-    sum + Number(item.product.price) * item.quantity,
-  0
-);
+    if (!selected) return;
 
-const handleChange = (e) => {
-  const { name, value } = e.target;
+    setForm((prev) => ({
+      ...prev,
+      fullName: selected.full_name,
+      phone: selected.phone,
+      address: [
+        selected.house_name,
+        selected.street,
+      ].filter(Boolean).join(", "),
+      city: selected.city,
+      state: selected.state,
+      pincode: selected.pincode,
+    }));
+  }, [selectedAddress, addresses]);
 
-  setForm((prev) => ({
-    ...prev,
-    [name]: value,
-  }));
-
-  // Shipping details manually edit cheythal
-  // saved address selection clear cheyyuka
-  if (name !== "payment") {
-    setSelectedAddress("");
-  }
-};
-
-
-
-  // popup msg kanikan
   const showPopup = (message, type) => {
     setPopup({
       show: true,
@@ -152,65 +103,109 @@ const handleChange = (e) => {
     }, 2500);
   };
 
+  const total = cart.reduce(
+    (sum, item) =>
+      sum + Number(item.product.price) * item.quantity,
+    0
+  );
 
+  const handleChange = (e) => {
+    const { name, value } = e.target;
 
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
 
-const handleSubmit = async () => {
-  if (
-    !form.fullName.trim() ||
-    !form.phone.trim() ||
-    !form.address.trim() ||
-    !form.city.trim() ||
-    !form.state.trim() ||
-    !form.pincode.trim()
-  ) {
-    showPopup("Please fill all shipping details.", "error");
-    return;
-  }
+    if (name !== "payment") {
+      setSelectedAddress("");
+    }
+  };
 
-  // Phone validation
-  if (!/^\d{10}$/.test(form.phone)) {
-    showPopup("Please enter a valid 10-digit phone number.", "error");
-    return;
-  }
+  const handleSubmit = async () => {
+    if (
+      !form.fullName.trim() ||
+      !form.phone.trim() ||
+      !form.address.trim() ||
+      !form.city.trim() ||
+      !form.state.trim() ||
+      !form.pincode.trim()
+    ) {
+      showPopup("Please fill all shipping details.", "error");
+      return;
+    }
 
-  // Pincode validation
-  if (!/^\d{6}$/.test(form.pincode)) {
-    showPopup("Please enter a valid 6-digit pincode.", "error");
-    return;
-  }
+    if (!/^\d{10}$/.test(form.phone)) {
+      showPopup("Please enter a valid 10-digit phone number.", "error");
+      return;
+    }
 
-  if (!cart.length) {
-    showPopup("Your cart is empty.", "error");
-    return;
-  }
+    if (!/^\d{6}$/.test(form.pincode)) {
+      showPopup("Please enter a valid 6-digit pincode.", "error");
+      return;
+    }
 
-  if (form.payment === "cash") {
-    showPopup(
-      "Order placement is temporarily unavailable. Please try again later.",
-      "error"
+    if (!cart.length) {
+      showPopup("Your cart is empty.", "error");
+      return;
+    }
+
+    if (form.payment === "cash") {
+      try {
+        const response = await api.post("/orders/cod/create/", {
+          full_name: form.fullName.trim(),
+          phone: form.phone.trim(),
+          address: form.address.trim(),
+          city: form.city.trim(),
+          state: form.state.trim(),
+          pincode: form.pincode.trim(),
+        });
+
+        if (response.status === 201) {
+  dispatch(clearCart());
+
+  navigate("/order-success", {
+    state: {
+      payment: "Cash on Delivery",
+      total: response.data.total_amount,
+      orderNumber: response.data.order_number,
+    },
+  });
+}
+
+      } catch (error) {
+        console.error("COD order failed:", error);
+
+        const message =
+          error.response?.data?.detail ||
+          "Unable to place your order. Please try again.";
+
+        showPopup(message, "error");
+      }
+
+      return;
+    }
+
+    if (form.payment === "razorpay") {
+      showPopup(
+        "Razorpay payment verification is not implemented yet.",
+        "error"
+      );
+    }
+  };
+
+  if (cart.length === 0) {
+    return (
+      <>
+        <Navbar />
+        <div className="min-h-screen bg-[#131313] flex items-center justify-center">
+          <h1 className="text-white text-3xl">
+            Your cart is empty
+          </h1>
+        </div>
+      </>
     );
-    return;
   }
-
-  if (form.payment === "razorpay") {
-    showPopup(
-      "Payment integration is not ready yet.",
-      "error"
-    );
-    return;
-  }
-};
-
-
-
-
-
-
-
-
-
-
 
   return (
     <>
@@ -241,76 +236,83 @@ const handleSubmit = async () => {
               Shipping Details
             </h2>
 
-{/* 
--------------- */}
             {addressLoading ? (
-  <p className="text-gray-400">Loading addresses...</p>
-) : addresses.length > 0 ? (
-  <div className="mb-5 space-y-3">
-    <h3 className="font-semibold">Your Saved Addresses</h3>
+              <p className="text-gray-400">
+                Loading addresses...
+              </p>
+            ) : addresses.length > 0 ? (
+              <div className="mb-5 space-y-3">
+                <h3 className="font-semibold">
+                  Your Saved Addresses
+                </h3>
 
-    {addresses.map((address) => (
-      <label
-        key={address.id}
-        className="block border border-gray-700 rounded-lg p-4 cursor-pointer"
-      >
-        <input
-          type="radio"
-          name="savedAddress"
-          value={address.id}
-          checked={selectedAddress === String(address.id)}
-          onChange={() => setSelectedAddress(String(address.id))}
-        />
+                {addresses.map((address) => (
+                  <label
+                    key={address.id}
+                    className="block border border-gray-700 rounded-lg p-4 cursor-pointer"
+                  >
+                    <input
+                      type="radio"
+                      name="savedAddress"
+                      value={address.id}
+                      checked={
+                        selectedAddress === String(address.id)
+                      }
+                      onChange={() =>
+                        setSelectedAddress(String(address.id))
+                      }
+                    />
 
-        <span className="ml-2 font-semibold">
-          {address.full_name}
-        </span>
+                    <span className="ml-2 font-semibold">
+                      {address.full_name}
+                    </span>
 
-        {address.is_default && (
-          <span className="ml-2 text-[#d4af37]">Default</span>
-        )}
+                    {address.is_default && (
+                      <span className="ml-2 text-[#d4af37]">
+                        Default
+                      </span>
+                    )}
 
-        <p className="text-gray-400 ml-6">
-          {address.house_name}, {address.street}, {address.city},
-          {address.state} - {address.pincode}
-        </p>
+                    <p className="text-gray-400 ml-6">
+                      {address.house_name}, {address.street},{" "}
+                      {address.city}, {address.state} -{" "}
+                      {address.pincode}
+                    </p>
 
-        <p className="text-gray-400 ml-6">{address.phone}</p>
-      </label>
-    ))}
-</div>
-) : (
-  <p className="text-gray-400 mb-4">
-    No saved addresses found. Enter your shipping details below.
-  </p>
-)}
+                    <p className="text-gray-400 ml-6">
+                      {address.phone}
+                    </p>
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <p className="text-gray-400 mb-4">
+                No saved addresses found. Enter your shipping
+                details below.
+              </p>
+            )}
 
-<button
-  type="button"
-  onClick={() => {
-    setSelectedAddress("");
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedAddress("");
 
-    setForm((prev) => ({
-      ...prev,
-      fullName: "",
-      phone: "",
-      address: "",
-      city: "",
-      state: "",
-      pincode: "",
-    }));
-  }}
-  className="text-[#d4af37] text-sm underline"
->
-  Enter a different address
-</button>
+                setForm((prev) => ({
+                  ...prev,
+                  fullName: "",
+                  phone: "",
+                  address: "",
+                  city: "",
+                  state: "",
+                  pincode: "",
+                }));
+              }}
+              className="text-[#d4af37] text-sm underline mb-4"
+            >
+              Enter a different address
+            </button>
 
-
-
-
-
-
-              <div className="space-y-4">
+            <div className="space-y-4">
               <input
                 type="text"
                 name="fullName"
@@ -382,20 +384,19 @@ const handleSubmit = async () => {
                 </label>
 
                 <label className="block">
-  <input
-    type="radio"
-    name="payment"
-    value="razorpay"
-    checked={form.payment === "razorpay"}
-    onChange={handleChange}
-  />{" "}
-  Razorpay
-</label>
+                  <input
+                    type="radio"
+                    name="payment"
+                    value="razorpay"
+                    checked={form.payment === "razorpay"}
+                    onChange={handleChange}
+                  />{" "}
+                  Razorpay
+                </label>
               </div>
             </div>
           </div>
 
-          {/* Order Summary */}
           <div className="bg-black/40 p-6 rounded-xl border border-[#d4af37]/20">
             <h2 className="text-2xl mb-6">
               Order Summary
@@ -407,38 +408,37 @@ const handleSubmit = async () => {
                   key={item.id}
                   className="flex gap-4 border-b border-gray-700 pb-4"
                 >
+                  <img
+                    src={item.product.img}
+                    alt={item.product.title}
+                    className="w-24 h-24 rounded-lg object-cover"
+                  />
 
+                  <div className="flex-1">
+                    <h3 className="text-lg">
+                      {item.product.title}
+                    </h3>
 
+                    <p className="text-gray-400 text-sm mt-1">
+                      {item.product.description}
+                    </p>
 
-               <img
-  src={item.product.img}
-  alt={item.product.title}
-  className="w-24 h-24 rounded-lg object-cover"
-/>
+                    <p className="text-[#d4af37]">
+                      ₹{Number(item.product.price).toFixed(2)}
+                    </p>
 
-<div className="flex-1">
-  <h3 className="text-lg">
-    {item.product.title}
-  </h3>
+                    <p>
+                      Qty: {item.quantity}
+                    </p>
 
-  <p className="text-gray-400 text-sm mt-1">
-    {item.product.description}
-  </p>
-
-  <p className="text-[#d4af37]">
-    ₹{Number(item.product.price).toFixed(2)}
-  </p>
-
-  <p>
-    Qty: {item.quantity}
-  </p>
-
-  <p className="font-semibold">
-    ₹{(Number(item.product.price) * item.quantity).toFixed(2)}
-  </p>
-</div>
-
-
+                    <p className="font-semibold">
+                      ₹
+                      {(
+                        Number(item.product.price) *
+                        item.quantity
+                      ).toFixed(2)}
+                    </p>
+                  </div>
                 </div>
               ))}
             </div>
@@ -448,7 +448,7 @@ const handleSubmit = async () => {
                 <span>Total</span>
 
                 <span className="text-[#d4af37]">
-                  ₹{total}
+                  ₹{total.toFixed(2)}
                 </span>
               </div>
 

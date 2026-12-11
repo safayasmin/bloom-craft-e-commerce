@@ -1,0 +1,94 @@
+﻿# =========================
+# Python / Django (backend)
+# =========================
+
+# Bytecode / caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Environment files / secrets (keep examples)
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.der
+*.jks
+*.keystore
+secrets*.json
+service-account*.json
+
+# Django local/dev artifacts
+*.log
+logs/
+local_settings.py
+*.pot
+
+# Local databases / backups (do not ignore migrations)
+*.sqlite3
+*.sqlite3-journal
+db.sqlite3
+db.sqlite3-journal
+*.db
+*.db-journal
+*.dump
+*backup*.sql
+*backup*.sqlite3
+
+# Test / coverage / type-check caches
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+*.cover
+*.py,cover
+.pytest_cache/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+.cache/
+
+# Build/package artifacts (not source)
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+
+# Local uploaded/generated media (keep app/static source; keep media folder structure if present)
+media/*
+!media/.gitkeep
+
+# IDE / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json.example
+!.vscode/tasks.json
+!.vscode/launch.json
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+*~
+*.swp
+*.swo

@@ -1,5 +1,24 @@
-# Logs
-logs
+﻿# =========================
+# Frontend (React + Vite)
+# =========================
+
+# Dependencies
+node_modules/
+
+# Vite/build output
+dist/
+dist-ssr/
+build/
+
+# Environment files / secrets (keep examples)
+.env
+.env.*
+!.env.example
+!.env.sample
+*.local
+
+# Logs / debug
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -7,18 +26,37 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
+# Test / coverage
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+blob-report/
 
-# Editor directories and files
+# Tool caches
+.eslintcache
+.stylelintcache
+*.tsbuildinfo
+.cache/
+.parcel-cache/
+.turbo/
+.vite/
+
+# IDE / OS
 .vscode/*
 !.vscode/extensions.json
-.idea
+!.vscode/settings.json.example
+!.vscode/tasks.json
+!.vscode/launch.json
+.idea/
 .DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+*~
+*.swp
+*.swo
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
-*.sw?

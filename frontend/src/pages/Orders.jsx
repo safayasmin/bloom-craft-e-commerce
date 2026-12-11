@@ -1,22 +1,35 @@
+
 import { useEffect, useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
-import axios from "axios";
+import api from "../services/authApi";
 
 const Orders = () => {
   const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const { user } = useAuth();
 
   useEffect(() => {
-    if (!user || user?.status === "Blocked") return;
+    if (!user || user?.status === "Blocked") {
+      setLoading(false);
+      return;
+    }
 
     const fetchOrders = async () => {
       try {
-        const res = await axios.get(
-          `http://localhost:5000/orders?user=${user.id}`
-        );
+        setLoading(true);
+        setError("");
+
+        const res = await api.get("/orders/my/");
         setOrders(res.data);
       } catch (err) {
         console.error("Error fetching orders:", err);
+        setError(
+          err.response?.data?.detail ||
+          "Unable to load orders. Please try again."
+        );
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -31,18 +44,20 @@ const Orders = () => {
     );
   }
 
+  const getOrderStatusStyle = (status) => {
+    const styles = {
+      confirmed: "bg-yellow-500/20 text-yellow-400 border-yellow-500/40",
+      processing: "bg-blue-500/20 text-blue-400 border-blue-500/40",
+      shipped: "bg-purple-500/20 text-purple-400 border-purple-500/40",
+      delivered: "bg-green-500/20 text-green-400 border-green-500/40",
+      cancelled: "bg-red-500/20 text-red-400 border-red-500/40",
+    };
 
-
-
-
-
-
-
-
+    return styles[status] || "bg-gray-500/20 text-gray-300 border-gray-500/40";
+  };
 
   return (
     <div className="min-h-screen relative overflow-hidden">
-
       {/* Background */}
       <div className="absolute inset-0">
         <img
@@ -54,129 +69,124 @@ const Orders = () => {
       </div>
 
       <div className="relative z-10 max-w-5xl mx-auto p-8">
-
         <h1 className="text-4xl font-bold text-[#d4af37] text-center mb-8">
           My Orders
         </h1>
 
-        {orders.length === 0 ? (
+        {loading ? (
+          <div className="bg-black/50 border border-[#d4af37]/30 rounded-xl p-8 text-center">
+            <p className="text-gray-300 text-lg">Loading orders...</p>
+          </div>
+        ) : error ? (
+          <div className="bg-black/50 border border-red-500/30 rounded-xl p-8 text-center">
+            <p className="text-red-400">{error}</p>
+          </div>
+        ) : orders.length === 0 ? (
           <div className="bg-black/50 backdrop-blur-xl border border-[#d4af37]/30 rounded-xl p-8 text-center">
-            <p className="text-gray-300 text-lg">
-              No Orders Yet
-            </p>
+            <p className="text-gray-300 text-lg">No Orders Yet</p>
           </div>
         ) : (
           <div className="space-y-6">
-            {orders.map((order, index) => (
+            {orders.map((order) => (
               <div
-                key={index}
+                key={order.id}
                 className="bg-black/50 backdrop-blur-xl border border-[#d4af37]/30 rounded-xl p-6"
               >
-                <div className="flex justify-between mb-4">
-                  <p className="text-white">
-                    <span className="text-[#d4af37] font-semibold">
-                      Payment:
-                    </span>{" "}
-                    {order.payment}
-                  </p>
+                <div className="flex justify-between mb-4 gap-4">
+                  <div>
+                    <p className="text-white">
+                      <span className="text-[#d4af37] font-semibold">
+                        Payment:
+                      </span>{" "}
+                      {order.payment_method === "cod"
+                        ? "Cash on Delivery"
+                        : "Razorpay"}
+                    </p>
+
+                    <p className="text-gray-400 text-sm mt-1">
+                      Payment status: {order.payment_status}
+                    </p>
+                  </div>
 
                   <p className="text-white font-bold">
-                    ₹{order.total}
+                    ₹{order.total_amount}
                   </p>
                 </div>
 
                 <div className="space-y-3">
-                  {order.items.map((item, i) => (
+                  {order.items.map((item) => (
                     <div
-                      key={i}
+                      key={item.id}
                       className="flex items-center gap-4 border-b border-gray-700 pb-3"
                     >
                       <img
-                        src={item.img}
-                        alt={item.title}
+                        src={item.product_img}
+                        alt={item.product_name}
                         className="w-16 h-16 rounded-lg object-cover border border-[#d4af37]/30"
                       />
 
-                      <div className="flex justify-between items-start w-full">
+                      <div className="flex justify-between items-start w-full gap-3">
+                        <div>
+                          <h2 className="text-white font-semibold">
+                            {item.product_name}
+                          </h2>
 
-  <div>
-    <h2 className="text-white font-semibold">
-      {item.title}
-    </h2>
+                          <p className="text-gray-400">
+                            ₹{item.price}
+                          </p>
 
-    <p className="text-gray-400">
-      ₹{item.price}
-    </p>
-  </div>
+                          <p className="text-gray-400 text-sm">
+                            Quantity: {item.quantity}
+                          </p>
+                        </div>
 
-  <span
-    className={`px-3 py-1 rounded-full text-sm font-semibold
-      ${
-        order.status === "Order Placed"
-          ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/40"
-          : order.status === "Processing"
-          ? "bg-blue-500/20 text-blue-400 border border-blue-500/40"
-          : order.status === "Shipped"
-          ? "bg-purple-500/20 text-purple-400 border border-purple-500/40"
-          : order.status === "Delivered"
-          ? "bg-green-500/20 text-green-400 border border-green-500/40"
-          : "bg-red-500/20 text-red-400 border border-red-500/40"
-      }`}
-  >
-    {order.status}
-  </span>
-
-</div>
-
-
-
+                        <span
+                          className={`px-3 py-1 rounded-full border text-sm font-semibold ${getOrderStatusStyle(
+                            order.order_status
+                          )}`}
+                        >
+                          {order.order_status}
+                        </span>
+                      </div>
                     </div>
-                  ))} 
+                  ))}
                 </div>
 
+                <div className="mt-6 bg-black/30 border border-[#d4af37]/30 rounded-lg p-4">
+                  <h2 className="text-[#d4af37] text-lg font-bold mb-3">
+                    Delivery Address
+                  </h2>
 
+                  <p className="text-white">
+                    <span className="font-semibold">Name:</span>{" "}
+                    {order.full_name}
+                  </p>
 
+                  <p className="text-white">
+                    <span className="font-semibold">Phone:</span>{" "}
+                    {order.phone}
+                  </p>
 
-                
+                  <p className="text-white">
+                    <span className="font-semibold">Address:</span>{" "}
+                    {order.address}
+                  </p>
 
-                {order.address && (
-  <div className="mt-6 bg-black/30 border border-[#d4af37]/30 rounded-lg p-4">
-    <h2 className="text-[#d4af37] text-lg font-bold mb-3">
-      Delivery Address
-    </h2>
+                  <p className="text-white">
+                    <span className="font-semibold">City:</span>{" "}
+                    {order.city}
+                  </p>
 
-    <p className="text-white">
-      <span className="font-semibold">Name:</span>{" "}
-      {order.address.fullName}
-    </p>
+                  <p className="text-white">
+                    <span className="font-semibold">State:</span>{" "}
+                    {order.state}
+                  </p>
 
-    <p className="text-white">
-      <span className="font-semibold">Phone:</span>{" "}
-      {order.address.phone}
-    </p>
-
-    <p className="text-white">
-      <span className="font-semibold">Address:</span>{" "}
-      {order.address.address}
-    </p>
-
-    <p className="text-white">
-      <span className="font-semibold">City:</span>{" "}
-      {order.address.city}
-    </p>
-
-    <p className="text-white">
-      <span className="font-semibold">State:</span>{" "}
-      {order.address.state}
-    </p>
-
-    <p className="text-white">
-      <span className="font-semibold">Pincode:</span>{" "}
-      {order.address.pincode}
-    </p>
-  </div>
-)} 
-
+                  <p className="text-white">
+                    <span className="font-semibold">Pincode:</span>{" "}
+                    {order.pincode}
+                  </p>
+                </div>
               </div>
             ))}
           </div>

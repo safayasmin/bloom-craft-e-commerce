@@ -90,6 +90,7 @@ useEffect(() => {
             <Route path="/home" element={<Home />} />
             <Route path="/category" element={<Category />} />
             <Route path="/about" element={<About />} />
+            
             <Route
               path="/profile"
               element={

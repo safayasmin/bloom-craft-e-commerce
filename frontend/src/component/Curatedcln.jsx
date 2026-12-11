@@ -87,7 +87,7 @@ const Curatedcln = () => {
               </p>
 
               <button
-                onClick={() => navigate("/flowers")}
+                onClick={() => navigate("/realflower")}
                 className="mt-6 px-6 py-2.5 rounded-full border border-[#d4af37] text-[#d4af37] hover:bg-[#d4af37] hover:text-black transition duration-300 uppercase tracking-[2px] text-xs font-semibold"
               >
                 Explore Collection →

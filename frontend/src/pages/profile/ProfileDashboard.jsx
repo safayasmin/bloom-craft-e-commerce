@@ -20,6 +20,8 @@ import {
   MOCK_ORDERS,
   MOCK_WISHLIST,
 } from "../../data/profileDashboardMock";
+// import { MOCK_PROFILE } from "../../data/profileDashboardMock";
+
 
 import ProfileSection from "./ProfileSection";
 import AddressSection from "./AddressSection";

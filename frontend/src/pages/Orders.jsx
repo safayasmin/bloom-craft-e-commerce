@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
-import axios from "axios";
+import api from "../services/authApi";
 
 const Orders = () => {
   const [orders, setOrders] = useState([]);
@@ -9,16 +9,14 @@ const Orders = () => {
   useEffect(() => {
     if (!user || user?.status === "Blocked") return;
 
-    const fetchOrders = async () => {
-      try {
-        const res = await axios.get(
-          `http://localhost:5000/orders?user=${user.id}`
-        );
-        setOrders(res.data);
-      } catch (err) {
-        console.error("Error fetching orders:", err);
-      }
-    };
+  const fetchOrders = async () => {
+  try {
+    const res = await api.get("/orders/my/");
+    setOrders(res.data);
+  } catch (err) {
+    console.error("Error fetching orders:", err.response?.data || err);
+  }
+};
 
     fetchOrders();
   }, [user]);
@@ -77,11 +75,13 @@ const Orders = () => {
                     <span className="text-[#d4af37] font-semibold">
                       Payment:
                     </span>{" "}
-                    {order.payment}
+                    {order.payment_method === "cod"
+  ? "Cash on Delivery"
+  : "Razorpay"}
                   </p>
 
                   <p className="text-white font-bold">
-                    ₹{order.total}
+                    ₹{order.total_amount}
                   </p>
                 </div>
 
@@ -91,23 +91,32 @@ const Orders = () => {
                       key={i}
                       className="flex items-center gap-4 border-b border-gray-700 pb-3"
                     >
-                      <img
-                        src={item.img}
-                        alt={item.title}
-                        className="w-16 h-16 rounded-lg object-cover border border-[#d4af37]/30"
-                      />
+               <img
+  src={item.product_img || item.product?.img}
+  alt={item.product_name || item.product?.title}
+  className="w-16 h-16 rounded-lg object-cover border border-[#d4af37]/30"
+/>
 
                       <div className="flex justify-between items-start w-full">
 
   <div>
-    <h2 className="text-white font-semibold">
-      {item.title}
-    </h2>
+  <h2 className="text-white font-semibold">
+    {item.product_name}
+  </h2>
 
-    <p className="text-gray-400">
-      ₹{item.price}
-    </p>
-  </div>
+  <p className="text-gray-400">
+    Price: ₹{item.price}
+  </p>
+
+  <p className="text-gray-400">
+    Quantity: {item.quantity}
+  </p>
+
+  <p className="text-gray-400">
+    Subtotal: ₹{item.subtotal}
+  </p>
+</div>
+
 
   <span
     className={`px-3 py-1 rounded-full text-sm font-semibold
@@ -123,7 +132,7 @@ const Orders = () => {
           : "bg-red-500/20 text-red-400 border border-red-500/40"
       }`}
   >
-    {order.status}
+    order.order_status
   </span>
 
 </div>
@@ -138,44 +147,43 @@ const Orders = () => {
 
 
                 
+<div className="mt-6 bg-black/30 border border-[#d4af37]/30 rounded-lg p-4">
+  <h2 className="text-[#d4af37] text-lg font-bold mb-3">
+    Delivery Address
+  </h2>
 
-                {order.address && (
-  <div className="mt-6 bg-black/30 border border-[#d4af37]/30 rounded-lg p-4">
-    <h2 className="text-[#d4af37] text-lg font-bold mb-3">
-      Delivery Address
-    </h2>
+  <p className="text-white">
+    <span className="font-semibold">Name:</span>{" "}
+    {order.full_name}
+  </p>
 
-    <p className="text-white">
-      <span className="font-semibold">Name:</span>{" "}
-      {order.address.fullName}
-    </p>
+  <p className="text-white">
+    <span className="font-semibold">Phone:</span>{" "}
+    {order.phone}
+  </p>
 
-    <p className="text-white">
-      <span className="font-semibold">Phone:</span>{" "}
-      {order.address.phone}
-    </p>
+  <p className="text-white">
+    <span className="font-semibold">Address:</span>{" "}
+    {order.address}
+  </p>
 
-    <p className="text-white">
-      <span className="font-semibold">Address:</span>{" "}
-      {order.address.address}
-    </p>
+  <p className="text-white">
+    <span className="font-semibold">City:</span>{" "}
+    {order.city}
+  </p>
 
-    <p className="text-white">
-      <span className="font-semibold">City:</span>{" "}
-      {order.address.city}
-    </p>
+  <p className="text-white">
+    <span className="font-semibold">State:</span>{" "}
+    {order.state}
+  </p>
 
-    <p className="text-white">
-      <span className="font-semibold">State:</span>{" "}
-      {order.address.state}
-    </p>
+  <p className="text-white">
+    <span className="font-semibold">Pincode:</span>{" "}
+    {order.pincode}
+  </p>
+</div>
 
-    <p className="text-white">
-      <span className="font-semibold">Pincode:</span>{" "}
-      {order.address.pincode}
-    </p>
-  </div>
-)} 
+
 
               </div>
             ))}

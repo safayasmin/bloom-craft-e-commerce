@@ -6,6 +6,7 @@ import { useDispatch, useSelector } from "react-redux";
 import axios from "axios";
 import { clearCart } from "../redux/cartSlice";
 import { getAddresses } from "../services/addressApi";
+import api from "../services/authApi";
 
 const Checkout = () => {
   
@@ -155,60 +156,163 @@ const handleChange = (e) => {
 
 
 
-const handleSubmit = async () => {
-  if (
-    !form.fullName.trim() ||
-    !form.phone.trim() ||
-    !form.address.trim() ||
-    !form.city.trim() ||
-    !form.state.trim() ||
-    !form.pincode.trim()
-  ) {
-    showPopup("Please fill all shipping details.", "error");
-    return;
-  }
+  const loadRazorpayScript = () =>
+    new Promise((resolve) => {
+      if (window.Razorpay) {
+        resolve(true);
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
 
-  // Phone validation
-  if (!/^\d{10}$/.test(form.phone)) {
-    showPopup("Please enter a valid 10-digit phone number.", "error");
-    return;
-  }
+  const handleSubmit = async () => {
+    if (
+      !form.fullName.trim() ||
+      !form.phone.trim() ||
+      !form.address.trim() ||
+      !form.city.trim() ||
+      !form.state.trim() ||
+      !form.pincode.trim()
+    ) {
+      showPopup("Please fill all shipping details.", "error");
+      return;
+    }
 
-  // Pincode validation
-  if (!/^\d{6}$/.test(form.pincode)) {
-    showPopup("Please enter a valid 6-digit pincode.", "error");
-    return;
-  }
+    // Phone validation
+    if (!/^\d{10}$/.test(form.phone)) {
+      showPopup("Please enter a valid 10-digit phone number.", "error");
+      return;
+    }
 
-  if (!cart.length) {
-    showPopup("Your cart is empty.", "error");
-    return;
-  }
+    // Pincode validation
+    if (!/^\d{6}$/.test(form.pincode)) {
+      showPopup("Please enter a valid 6-digit pincode.", "error");
+      return;
+    }
 
-  if (form.payment === "cash") {
+    if (!cart.length) {
+      showPopup("Your cart is empty.", "error");
+      return;
+    }
+
+  
+if (form.payment === "cash") {
+  try {
+    const response = await api.post("/orders/cod/create/", {
+      full_name: form.fullName,
+      phone: form.phone,
+      address: form.address,
+      city: form.city,
+      state: form.state,
+      pincode: form.pincode,
+      payment_method: "cod",
+    });
+
+    // Order successfully created
+    navigate("/order-success", {
+      state: {
+        order: response.data,
+      },
+    });
+
+  } catch (error) {
     showPopup(
-      "Order placement is temporarily unavailable. Please try again later.",
+      error.response?.data?.detail ||
+      "Unable to place your order. Please try again.",
       "error"
     );
-    return;
   }
 
-  if (form.payment === "razorpay") {
+  return;
+}
+
+
+    if (form.payment === "razorpay") {
+      const scriptLoaded = await loadRazorpayScript();
+      if (!scriptLoaded) {
+        showPopup("Could not load Razorpay. Check your connection.", "error");
+        return;
+      }
+
+      try {
+        const res = await api.post("/orders/razorpay/create/");
+        const data = res.data;
+
+        const options = {
+          key: data.key_id,
+          amount: data.amount,
+          currency: data.currency || "INR",
+          name: "BloomCraft",
+          description: "Order Payment (Test Mode)",
+          order_id: data.razorpay_order_id,
+          prefill: {
+            name: form.fullName || data.prefill?.name || "",
+            email: data.prefill?.email || "",
+            contact: form.phone || "",
+          },
+          notes: {
+            address: form.address,
+            city: form.city,
+            state: form.state,
+            pincode: form.pincode,
+          },
+          theme: {
+            color: "#d4af37",
+          },
+
+
+   handler: async function (paymentResponse) {
+  try {
+    const response = await api.post(
+      "/orders/razorpay/verify/",
+      {
+        razorpay_order_id: paymentResponse.razorpay_order_id,
+        razorpay_payment_id: paymentResponse.razorpay_payment_id,
+        razorpay_signature: paymentResponse.razorpay_signature,
+      }
+    );
+
+    // Payment verified and order created
+    navigate("/order-success", {
+      state: {
+        order: response.data,
+      },
+    });
+
+  } catch (error) {
     showPopup(
-      "Payment integration is not ready yet.",
+      error.response?.data?.detail ||
+      "Payment verification failed. Please contact support.",
       "error"
     );
-    return;
   }
-};
+},
 
+   
+          modal: {
+            ondismiss: function () {
+              showPopup("Payment popup closed.", "error");
+            },
+          },
+        };
 
-
-
-
-
-
-
+        const rzp = new window.Razorpay(options);
+        rzp.on("payment.failed", function () {
+          showPopup("Payment failed or was cancelled. Please try again.", "error");
+        });
+        rzp.open();
+      } catch (error) {
+        const message =
+          error?.response?.data?.detail ||
+          "Could not start Razorpay payment. Please try again.";
+        showPopup(message, "error");
+      }
+    }
+  };
 
 
 

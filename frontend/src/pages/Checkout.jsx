@@ -27,6 +27,7 @@ const Checkout = () => {
   const [addresses, setAddresses] = useState([]);
   const [selectedAddress, setSelectedAddress] = useState("");
   const [addressLoading, setAddressLoading] = useState(true);
+  const [isPlacing, setIsPlacing] = useState(false);
 
   const [popup, setPopup] = useState({
     show: false,
@@ -122,7 +123,21 @@ const Checkout = () => {
     }
   };
 
+  const loadRazorpayScript = () =>
+    new Promise((resolve) => {
+      if (window.Razorpay) {
+        resolve(true);
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+
   const handleSubmit = async () => {
+    if (isPlacing) return;
     if (
       !form.fullName.trim() ||
       !form.phone.trim() ||
@@ -151,6 +166,7 @@ const Checkout = () => {
     }
 
     if (form.payment === "cash") {
+      setIsPlacing(true);
       try {
         const response = await api.post("/orders/cod/create/", {
           full_name: form.fullName.trim(),
@@ -181,16 +197,95 @@ const Checkout = () => {
           "Unable to place your order. Please try again.";
 
         showPopup(message, "error");
+      } finally {
+        setIsPlacing(false);
       }
 
       return;
     }
 
     if (form.payment === "razorpay") {
-      showPopup(
-        "Razorpay payment verification is not implemented yet.",
-        "error"
-      );
+      setIsPlacing(true);
+      const scriptLoaded = await loadRazorpayScript();
+      if (!scriptLoaded) {
+        setIsPlacing(false);
+        showPopup("Could not load Razorpay. Check your connection.", "error");
+        return;
+      }
+
+      try {
+        const createRes = await api.post("/orders/razorpay/create/", {
+          full_name: form.fullName.trim(),
+          phone: form.phone.trim(),
+          address: form.address.trim(),
+          city: form.city.trim(),
+          state: form.state.trim(),
+          pincode: form.pincode.trim(),
+        });
+
+        const data = createRes.data;
+
+        const options = {
+          key: data.key_id,
+          amount: data.amount,
+          currency: data.currency || "INR",
+          name: "BloomCraft",
+          description: "Order Payment",
+          order_id: data.razorpay_order_id,
+          prefill: {
+            name: form.fullName || data.prefill?.name || "",
+            email: data.prefill?.email || "",
+            contact: form.phone || "",
+          },
+          theme: {
+            color: "#d4af37",
+          },
+          handler: async function (response) {
+            try {
+              const verifyRes = await api.post("/orders/razorpay/verify/", {
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              });
+
+              dispatch(clearCart());
+              navigate("/order-success", {
+                state: {
+                  payment: "Razorpay",
+                  total: verifyRes.data.total_amount,
+                  orderNumber: verifyRes.data.order_number,
+                },
+              });
+            } catch (verifyError) {
+              const message =
+                verifyError?.response?.data?.detail ||
+                "Payment verification failed. Please contact support if amount was deducted.";
+              showPopup(message, "error");
+            } finally {
+              setIsPlacing(false);
+            }
+          },
+          modal: {
+            ondismiss: function () {
+              setIsPlacing(false);
+              showPopup("Payment was not completed.", "error");
+            },
+          },
+        };
+
+        const rzp = new window.Razorpay(options);
+        rzp.on("payment.failed", function () {
+          setIsPlacing(false);
+          showPopup("Payment failed. Please try again.", "error");
+        });
+        rzp.open();
+      } catch (error) {
+        setIsPlacing(false);
+        const message =
+          error?.response?.data?.detail ||
+          "Could not start Razorpay payment. Please try again.";
+        showPopup(message, "error");
+      }
     }
   };
 

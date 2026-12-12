@@ -5,6 +5,7 @@ from .views import (
     CODCreateOrderView,
     MyOrdersView,
     RazorpayCreateOrderView,
+    RazorpayVerifyPaymentView,
 )
 
 urlpatterns = [
@@ -17,6 +18,11 @@ urlpatterns = [
         "razorpay/create/",
         RazorpayCreateOrderView.as_view(),
         name="razorpay-create-order",
+    ),
+    path(
+        "razorpay/verify/",
+        RazorpayVerifyPaymentView.as_view(),
+        name="razorpay-verify-payment",
     ),
     path(
         "my/",

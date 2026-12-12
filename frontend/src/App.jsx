@@ -9,6 +9,7 @@ import { setCart } from "./redux/cartSlice";
 import { setWishlist } from "./redux/wishlistSlice";
 import { useAuth } from "./contexts/AuthContext";
 import PageLoader from "./component/PageLoader";
+import ScrollToTop from "./component/ScrollToTop";
 
 // Lazy-loaded public & shop routes
 const Home = lazy(() => import("./component/Home"));
@@ -84,8 +85,10 @@ useEffect(() => {
     <>
       <Toaster position="top-right" />
       <BrowserRouter>
-        <Suspense fallback={<PageLoader />}>
-          <Routes>
+  <ScrollToTop />
+
+  <Suspense fallback={<PageLoader />}>
+    <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/home" element={<Home />} />
             <Route path="/category" element={<Category />} />

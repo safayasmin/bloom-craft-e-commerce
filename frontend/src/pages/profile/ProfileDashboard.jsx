@@ -13,14 +13,19 @@ import {
 } from "../../component/Icons";
 
 import { getAddresses } from "../../services/addressApi";
+import { getMyOrders } from "../../services/orderApi";
 
-
+// import {
+//   MOCK_PROFILE,
+//   MOCK_ORDERS,
+//   MOCK_WISHLIST,
+// } from "../../data/profileDashboardMock";
+import { MOCK_PROFILE } from "../../data/profileDashboardMock";
 import {
-  MOCK_PROFILE,
-  MOCK_ORDERS,
-  MOCK_WISHLIST,
-} from "../../data/profileDashboardMock";
-// import { MOCK_PROFILE } from "../../data/profileDashboardMock";
+  getWishlist,
+  removeFromWishlist,
+} from "../../services/wishlistApi";
+
 
 
 import ProfileSection from "./ProfileSection";
@@ -66,6 +71,9 @@ useEffect(() => {
 }, [user]);
 
 const [addresses, setAddresses] = useState([]);
+
+const [wishlist, setWishlist] = useState([]);
+const [orders, setOrders] = useState([]);
 // ---------
 
 useEffect(() => {
@@ -102,14 +110,122 @@ useEffect(() => {
 }, [user]);
 
 
+useEffect(() => {
+  if (!user) {
+    setWishlist([]);
+    return;
+  }
 
+  let isMounted = true;
 
-  const [wishlist, setWishlist] = useState(MOCK_WISHLIST);
-  const [orders] = useState(MOCK_ORDERS);
+  const fetchWishlist = async () => {
+    try {
+      const data = await getWishlist();
 
-  const handleRemoveWishlist = (id) => {
-    setWishlist((prev) => prev.filter((item) => item.id !== id));
+      const items = Array.isArray(data)
+        ? data
+        : data.results || [];
+
+      const formattedWishlist = items.map((item) => ({
+        ...item.product,
+        id: item.id,
+      }));
+
+      if (isMounted) {
+        setWishlist(formattedWishlist);
+      }
+    } catch (error) {
+      console.error("Wishlist fetch failed:", error);
+    }
   };
+
+  fetchWishlist();
+
+  return () => {
+    isMounted = false;
+  };
+}, [user]);
+
+
+// const [wishlist, setWishlist] = useState([]);
+// const [orders, setOrders] = useState([]);
+
+
+useEffect(() => {
+  if (!user) {
+    setOrders([]);
+    return;
+  }
+
+  let isMounted = true;
+
+  const fetchOrders = async () => {
+    try {
+      const data = await getMyOrders();
+
+      const orderList = Array.isArray(data)
+        ? data
+        : data.results || [];
+
+      const formattedOrders = orderList.map((order) => ({
+        id: order.order_number,
+        orderDate: order.created_at,
+        orderStatus:
+          order.order_status?.charAt(0).toUpperCase() +
+          order.order_status?.slice(1),
+        paymentStatus:
+          order.payment_status?.charAt(0).toUpperCase() +
+          order.payment_status?.slice(1),
+        paymentMethod: order.payment_method,
+        totalAmount: order.total_amount,
+        items: order.items.map((item) => ({
+          id: item.id,
+          title: item.product_name,
+          img: item.product_img,
+          quantity: item.quantity,
+          price: item.price,
+        })),
+        shippingAddress: {
+          fullName: order.full_name,
+          phone: order.phone,
+          houseName: order.address,
+          street: "",
+          city: order.city,
+          state: order.state,
+          pinCode: order.pincode,
+          country: "India",
+        },
+      }));
+
+      if (isMounted) {
+        setOrders(formattedOrders);
+      }
+    } catch (error) {
+      console.error("Orders fetch failed:", error);
+    }
+  };
+
+  fetchOrders();
+
+  return () => {
+    isMounted = false;
+  };
+}, [user]);
+
+
+ const handleRemoveWishlist = async (id) => {
+  try {
+    await removeFromWishlist(id);
+
+    setWishlist((prev) =>
+      prev.filter((item) => item.id !== id)
+    );
+  } catch (error) {
+    console.error("Wishlist removal failed:", error);
+    throw error;
+  }
+};
+
 
   const handleLogout = () => {
     logout();

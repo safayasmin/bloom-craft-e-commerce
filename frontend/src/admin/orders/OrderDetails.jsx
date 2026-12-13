@@ -1,24 +1,46 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
 import { useNavigate, useParams } from "react-router-dom";
+import api from "../../services/authApi";
+import { getApiErrorMessage } from "../../utils/getApiErrorMessage";
+
+const formatPaymentMethod = (method) => {
+  if (method === "cod") return "Cash on Delivery";
+  if (method === "razorpay") return "Razorpay";
+  return method;
+};
+
+const formatStatus = (status) => {
+  if (!status) return "";
+  return status.charAt(0).toUpperCase() + status.slice(1);
+};
 
 const OrderDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [order, setOrder] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     let isMounted = true;
     const getOrder = async () => {
       try {
-        const res = await axios.get(
-          `http://localhost:5000/orders/${id}`
+        setError("");
+        const res = await api.get(
+          `/admin/orders/${id}/`
         );
         if (isMounted) {
           setOrder(res.data);
         }
       } catch (error) {
         console.error("Error fetching order details:", error);
+        if (isMounted) {
+          setError(
+            getApiErrorMessage(
+              error,
+              "Failed to load order details."
+            )
+          );
+        }
       }
     };
 
@@ -27,6 +49,16 @@ const OrderDetails = () => {
       isMounted = false;
     };
   }, [id]);
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex justify-center items-center bg-gradient-to-r from-[#222222] via-[#2d2823] to-[#3a3128]">
+        <h1 className="text-red-400 text-3xl">
+          {error}
+        </h1>
+      </div>
+    );
+  }
 
   if (!order) {
     return (
@@ -98,10 +130,26 @@ const OrderDetails = () => {
 
           <div>
 
+            <p className="text-gray-400">Order Number</p>
+
+            <p className="text-white text-lg">
+              {order.order_number}
+            </p>
+
+          </div>
+
+          <div>
+
             <p className="text-gray-400">Payment</p>
 
             <p className="text-white text-lg">
-              {order.payment}
+              {formatPaymentMethod(
+                order.payment_method
+              )}
+            </p>
+
+            <p className="text-sm text-gray-500 capitalize">
+              {order.payment_status}
             </p>
 
           </div>
@@ -113,16 +161,16 @@ const OrderDetails = () => {
             <p
               className={`font-bold text-lg
                 ${
-                  order.status === "Delivered"
+                  order.order_status === "delivered"
                     ? "text-green-500"
-                    : order.status === "Cancelled"
+                    : order.order_status === "cancelled"
                     ? "text-red-500"
-                    : order.status === "Shipped"
+                    : order.order_status === "shipped"
                     ? "text-blue-400"
                     : "text-yellow-400"
                 }`}
             >
-              {order.status}
+              {formatStatus(order.order_status)}
             </p>
 
           </div>
@@ -133,8 +181,18 @@ const OrderDetails = () => {
 
             <p className="text-white">
               {new Date(
-                order.createdAt
+                order.created_at
               ).toLocaleString()}
+            </p>
+
+          </div>
+
+          <div>
+
+            <p className="text-gray-400">Items</p>
+
+            <p className="text-white text-lg">
+              {order.item_count ?? 0}
             </p>
 
           </div>
@@ -146,7 +204,7 @@ const OrderDetails = () => {
             </p>
 
             <p className="text-[#d4af37] text-2xl font-bold">
-              ₹{order.total}
+              ₹{order.total_amount}
             </p>
 
           </div>
@@ -169,42 +227,42 @@ const OrderDetails = () => {
             <span className="text-[#d4af37]">
               Name :
             </span>{" "}
-            {order.address?.fullName}
+            {order.full_name}
           </p>
 
           <p>
             <span className="text-[#d4af37]">
               Phone :
             </span>{" "}
-            {order.address?.phone}
+            {order.phone}
           </p>
 
           <p>
             <span className="text-[#d4af37]">
               Address :
             </span>{" "}
-            {order.address?.address}
+            {order.address}
           </p>
 
           <p>
             <span className="text-[#d4af37]">
               City :
             </span>{" "}
-            {order.address?.city}
+            {order.city}
           </p>
 
           <p>
             <span className="text-[#d4af37]">
               State :
             </span>{" "}
-            {order.address?.state}
+            {order.state}
           </p>
 
           <p>
             <span className="text-[#d4af37]">
               Pincode :
             </span>{" "}
-            {order.address?.pincode}
+            {order.pincode}
           </p>
 
         </div>
@@ -261,15 +319,15 @@ const OrderDetails = () => {
                 <td className="p-5">
 
                   <img
-                    src={item.img}
-                    alt={item.title}
+                    src={item.product_img}
+                    alt={item.product_name}
                     className="w-20 h-20 rounded-lg object-cover"
                   />
 
                 </td>
 
                 <td className="p-5 text-white">
-                  {item.title}
+                  {item.product_name}
                 </td>
 
                 <td className="p-5 text-white">
@@ -281,9 +339,7 @@ const OrderDetails = () => {
                 </td>
 
                 <td className="p-5 text-[#d4af37] font-bold">
-                  ₹
-                  {item.price *
-                    item.quantity}
+                  ₹{item.subtotal}
                 </td>
 
               </tr>

@@ -1,11 +1,18 @@
 import { useEffect, useState, useCallback } from "react";
-import axios from "axios";
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import {
   setOrders,
   updateOrder,
 } from "../../redux/orderSlice";
+import api from "../../services/authApi";
+import { getApiErrorMessage } from "../../utils/getApiErrorMessage";
+
+const formatPaymentMethod = (method) => {
+  if (method === "cod") return "Cash on Delivery";
+  if (method === "razorpay") return "Razorpay";
+  return method;
+};
 
 const AdminOrders = () => {
   const dispatch = useDispatch();
@@ -16,17 +23,23 @@ const AdminOrders = () => {
 
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [error, setError] = useState("");
 
   const ordersPerPage = 3;
 
   const getOrders = useCallback(async () => {
     try {
-      const res = await axios.get(
-        "http://localhost:5000/orders"
-      );
+      setError("");
+      const res = await api.get("/admin/orders/");
       dispatch(setOrders(res.data));
     } catch (error) {
       console.error("Error fetching orders:", error);
+      setError(
+        getApiErrorMessage(
+          error,
+          "Failed to load orders."
+        )
+      );
     }
   }, [dispatch]);
 
@@ -37,33 +50,40 @@ const AdminOrders = () => {
   
 
   const handleStatus = async (order, status) => {
-    const updatedOrder = {
-      ...order,
-      status,
-    };
-
     try {
-      const res = await axios.put(
-        `http://localhost:5000/orders/${order.id}`,
-        updatedOrder
+      setError("");
+      const res = await api.patch(
+        `/admin/orders/${order.id}/status/`,
+        { order_status: status }
       );
 
       dispatch(updateOrder(res.data));
     } catch (error) {
-      console.log(error);
+      console.error("Error updating order status:", error);
+      setError(
+        getApiErrorMessage(
+          error,
+          "Failed to update order status."
+        )
+      );
     }
   };
 
 
 
   const filteredOrders = orders.filter((item) => {
-    return (
-      item.username
-        ?.toLowerCase()
-        .includes(search.toLowerCase()) ||
-      item.email
-        ?.toLowerCase()
-        .includes(search.toLowerCase())
+    const term = search.trim().toLowerCase();
+
+    if (!term) return true;
+
+    return [
+      item.username,
+      item.email,
+      item.full_name,
+      item.customer_name,
+      item.order_number,
+    ].some((value) =>
+      value?.toLowerCase().includes(term)
     );
   });
 
@@ -91,17 +111,17 @@ const AdminOrders = () => {
 
   const placed = orders.filter(
     (item) =>
-      item.status === "Order Placed"
+      item.order_status === "confirmed"
   ).length;
 
   const shipped = orders.filter(
     (item) =>
-      item.status === "Shipped"
+      item.order_status === "shipped"
   ).length;
 
   const delivered = orders.filter(
     (item) =>
-      item.status === "Delivered"
+      item.order_status === "delivered"
   ).length;
 
   return (
@@ -176,6 +196,12 @@ const AdminOrders = () => {
         className="mt-8 w-80 bg-[#111] border border-[#d4af37]/30 rounded-xl px-5 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-[#d4af37]"
       />
 
+      {error && (
+        <p className="text-red-400 mt-4">
+          {error}
+        </p>
+      )}
+
       {/* Table */}
 
       <div className="bg-[#111] border border-[#d4af37]/20 rounded-2xl overflow-hidden mt-8">
@@ -220,21 +246,43 @@ const AdminOrders = () => {
               >
 
                 <td className="p-5 text-white">
-                  {item.username}
+
+                  <p className="font-semibold">
+                    {item.full_name}
+                  </p>
+
+                  <p className="text-sm text-gray-400">
+                    @{item.username} · {item.email}
+                  </p>
+
+                  <p className="text-xs text-gray-500 mt-1">
+                    {item.order_number}
+                  </p>
+
                 </td>
 
                 <td className="p-5 text-gray-300">
-                  {item.payment}
+
+                  <p>
+                    {formatPaymentMethod(
+                      item.payment_method
+                    )}
+                  </p>
+
+                  <p className="text-sm text-gray-500 capitalize">
+                    {item.payment_status}
+                  </p>
+
                 </td>
 
                 <td className="p-5 text-white">
-                  ₹{item.total}
+                  ₹{item.total_amount}
                 </td>
 
                 <td className="p-5">
 
                   <select
-                    value={item.status}
+                    value={item.order_status}
                     onChange={(e) =>
                       handleStatus(
                         item,
@@ -243,23 +291,23 @@ const AdminOrders = () => {
                     }
                     className="bg-[#1b1611] border border-[#d4af37]/30 rounded-lg px-3 py-2 text-white"
                   >
-                    <option>
-                      Order Placed
+                    <option value="confirmed">
+                      Confirmed
                     </option>
 
-                    <option>
+                    <option value="processing">
                       Processing
                     </option>
 
-                    <option>
+                    <option value="shipped">
                       Shipped
                     </option>
 
-                    <option>
+                    <option value="delivered">
                       Delivered
                     </option>
 
-                    <option>
+                    <option value="cancelled">
                       Cancelled
                     </option>
 

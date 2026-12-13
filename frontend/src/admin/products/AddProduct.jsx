@@ -1,13 +1,18 @@
 import React, { useState } from "react";
-import axios from "axios";
+import api from "../../services/authApi";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { addProduct } from "../../redux/productSlice";
 import toast from "react-hot-toast";
+import { getApiErrorMessage } from "../../utils/getApiErrorMessage";
+
+const PRODUCT_CATEGORIES = ["realflower", "crochet", "wedding"];
 
 const AddProduct = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+
+  const [saving, setSaving] = useState(false);
 
   const [form, setForm] = useState({
     title: "",
@@ -29,22 +34,45 @@ const AddProduct = () => {
 const handleSubmit = async (e) => {
   e.preventDefault();
 
+  const title = form.title.trim();
+  const category = form.category.trim();
+  const img = form.img.trim();
+
   if (
-    !form.title ||
-    !form.category ||
+    !title ||
+    !category ||
     !form.price ||
     // !form.stock ||
-    !form.img 
+    !img 
     
   ) {
     toast.error("Please fill all fields");
     return;
   }
 
+  if (!PRODUCT_CATEGORIES.includes(category)) {
+    toast.error(
+      "Category must be realflower, crochet, or wedding"
+    );
+    return;
+  }
+
+  if (Number(form.price) <= 0) {
+    toast.error("Price must be greater than zero");
+    return;
+  }
+
   try {
-    const res = await axios.post(
-      "http://localhost:5000/Products",
-      form
+    setSaving(true);
+
+    const res = await api.post(
+      "/products/admin/",
+      {
+        title,
+        category,
+        price: form.price,
+        img,
+      }
     );
 
     dispatch(addProduct(res.data));
@@ -53,8 +81,15 @@ const handleSubmit = async (e) => {
 
     navigate("/admin/products");
   } catch (error) {
-    console.log(error);
-    toast.error("Something went wrong");
+    console.error("Error adding product:", error);
+    toast.error(
+      getApiErrorMessage(
+        error,
+        "Failed to add product."
+      )
+    );
+  } finally {
+    setSaving(false);
   }
 };
 
@@ -104,7 +139,7 @@ const handleSubmit = async (e) => {
               value={form.category}
               onChange={handleChange}
               className="w-full bg-[#1b1611] border border-[#d4af37]/30 text-white placeholder-gray-500 rounded-xl p-3 focus:outline-none focus:border-[#d4af37] transition"
-              placeholder="Flower / Bouquet / Crochet"
+              placeholder="realflower / crochet / wedding"
             />
 
           </div>
@@ -180,9 +215,12 @@ const handleSubmit = async (e) => {
 
             <button
               type="submit"
-              className="bg-[#d4af37] hover:bg-[#c19a2b] text-black font-semibold px-6 py-3 rounded-xl transition"
+              disabled={saving}
+              className={`bg-[#d4af37] hover:bg-[#c19a2b] text-black font-semibold px-6 py-3 rounded-xl transition ${
+                saving ? "opacity-60 cursor-not-allowed" : ""
+              }`}
             >
-              Add Product
+              {saving ? "Adding..." : "Add Product"}
             </button>
 
           </div>

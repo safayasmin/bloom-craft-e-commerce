@@ -1,15 +1,21 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../../services/authApi";
 import toast from "react-hot-toast";
 import { useNavigate, useParams } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { updateProduct } from "../../redux/productSlice";
+import { getApiErrorMessage } from "../../utils/getApiErrorMessage";
+
+const PRODUCT_CATEGORIES = ["realflower", "crochet", "wedding"];
 
 const EditProduct = () => {
   const { id } = useParams();
 
   const navigate = useNavigate();
   const dispatch = useDispatch();
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
   const [form, setForm] = useState({
     title: "",
@@ -23,14 +29,33 @@ const EditProduct = () => {
     let isMounted = true;
     const getProduct = async () => {
       try {
-        const res = await axios.get(
-          `http://localhost:5000/Products/${id}`
+        setLoading(true);
+        const res = await api.get(
+          `/products/admin/${id}/`
         );
         if (isMounted && res.data) {
-          setForm(res.data);
+          setForm({
+            title: res.data.title ?? "",
+            category: res.data.category ?? "",
+            price: res.data.price ?? "",
+            stock: res.data.stock ?? "",
+            img: res.data.img ?? "",
+          });
         }
       } catch (error) {
         console.error("Error fetching product:", error);
+        if (isMounted) {
+          toast.error(
+            getApiErrorMessage(
+              error,
+              "Failed to load product."
+            )
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     };
 
@@ -50,22 +75,60 @@ const EditProduct = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    const title = form.title.trim();
+    const category = form.category.trim();
+    const img = form.img.trim();
+
     if (
-      !form.title ||
-      !form.category ||
+      !title ||
+      !category ||
       !form.price ||
-      !form.stock ||
-      !form.img 
+      !img 
      
     ) {
       toast.error("Please fill all fields");
       return;
     }
 
+    if (!PRODUCT_CATEGORIES.includes(category)) {
+      toast.error(
+        "Category must be realflower, crochet, or wedding"
+      );
+      return;
+    }
+
+    if (Number(form.price) <= 0) {
+      toast.error("Price must be greater than zero");
+      return;
+    }
+
+    const stock =
+      form.stock === "" ||
+      form.stock === null ||
+      form.stock === undefined
+        ? null
+        : Number(form.stock);
+
+    if (
+      stock !== null &&
+      (!Number.isInteger(stock) || stock < 0)
+    ) {
+      toast.error("Stock must be a whole number of 0 or more");
+      return;
+    }
+
     try {
-      const res = await axios.put(
-        `http://localhost:5000/Products/${id}`,
-        form
+      setSaving(true);
+
+      const res = await api.patch(
+        `/products/admin/${id}/`,
+        {
+          title,
+          category,
+          price: form.price,
+          stock,
+          img,
+        }
       );
 
       dispatch(updateProduct(res.data));
@@ -74,8 +137,15 @@ const EditProduct = () => {
 
       navigate("/admin/products");
     } catch (error) {
-      console.log(error);
-      toast.error("Update Failed");
+      console.error("Error updating product:", error);
+      toast.error(
+        getApiErrorMessage(
+          error,
+          "Failed to update product."
+        )
+      );
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -107,7 +177,7 @@ const EditProduct = () => {
             name="category"
             value={form.category}
             onChange={handleChange}
-            placeholder="Category"
+            placeholder="realflower / crochet / wedding"
             className="w-full bg-[#1b1611] border border-[#d4af37]/30 text-white placeholder-gray-500 rounded-xl p-3 focus:outline-none focus:border-[#d4af37] transition"
           />
 
@@ -152,9 +222,14 @@ const EditProduct = () => {
 
             <button
               type="submit"
-              className="bg-[#d4af37] hover:bg-[#c19a2b] text-black font-semibold px-6 py-3 rounded-xl transition"
+              disabled={loading || saving}
+              className={`bg-[#d4af37] hover:bg-[#c19a2b] text-black font-semibold px-6 py-3 rounded-xl transition ${
+                loading || saving
+                  ? "opacity-60 cursor-not-allowed"
+                  : ""
+              }`}
             >
-              Update Product
+              {saving ? "Updating..." : "Update Product"}
             </button>
 
           </div>

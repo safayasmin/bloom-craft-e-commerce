@@ -1,8 +1,14 @@
 
-from rest_framework import generics
-from rest_framework.permissions import AllowAny, IsAdminUser
+from django.db.models.deletion import ProtectedError
+
+from rest_framework import generics, status
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+
+from admin_panel.permissions import IsAdminPanelUser
+
 from .models import Product
-from .serializers import ProductSerializer
+from .serializers import AdminProductSerializer, ProductSerializer
 
 
 class ProductListView(generics.ListAPIView):
@@ -29,11 +35,30 @@ class ProductDetailView(generics.RetrieveAPIView):
 
 class AdminProductListCreateView(generics.ListCreateAPIView):
     queryset = Product.objects.all()
-    serializer_class = ProductSerializer
-    permission_classes = [IsAdminUser]
+    serializer_class = AdminProductSerializer
+    permission_classes = [IsAuthenticated, IsAdminPanelUser]
 
 
 class AdminProductDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = Product.objects.all()
-    serializer_class = ProductSerializer
-    permission_classes = [IsAdminUser]
+    serializer_class = AdminProductSerializer
+    permission_classes = [IsAuthenticated, IsAdminPanelUser]
+
+    def destroy(self, request, *args, **kwargs):
+        instance = self.get_object()
+
+        try:
+            instance.delete()
+        except ProtectedError:
+            return Response(
+                {
+                    'detail': (
+                        'This product is referenced by existing orders '
+                        'and cannot be deleted. You can mark it inactive '
+                        'instead.'
+                    )
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        return Response(status=status.HTTP_204_NO_CONTENT)

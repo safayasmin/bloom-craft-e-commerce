@@ -2,15 +2,20 @@ import { useEffect, useState, useCallback } from "react";
 import api from "../../services/authApi";
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
+import toast from "react-hot-toast";
 import {
   setProducts,
   deleteProduct,
 } from "../../redux/productSlice";
+import { getApiErrorMessage } from "../../utils/getApiErrorMessage";
 
 const Products = () => {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [currentPage, setCurrentPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [deletingId, setDeletingId] = useState(null);
   const productsPerPage = 3;
 
   const dispatch = useDispatch();
@@ -19,10 +24,20 @@ const Products = () => {
   // Fetch Products
 const getProducts = useCallback(async () => {
   try {
-    const res = await api.get("/products/");
+    setLoading(true);
+    setError("");
+    const res = await api.get("/products/admin/");
     dispatch(setProducts(res.data));
   } catch (error) {
     console.error("Error fetching products:", error);
+    setError(
+      getApiErrorMessage(
+        error,
+        "Failed to load products."
+      )
+    );
+  } finally {
+    setLoading(false);
   }
 }, [dispatch]);
 
@@ -36,10 +51,21 @@ const getProducts = useCallback(async () => {
   if (!confirmDelete) return;
 
   try {
+    setDeletingId(id);
+    setError("");
     await api.delete(`/products/admin/${id}/`);
     dispatch(deleteProduct(id));
+    toast.success("Product deleted successfully.");
   } catch (error) {
     console.error("Error deleting product:", error);
+    const message = getApiErrorMessage(
+      error,
+      "Failed to delete product."
+    );
+    setError(message);
+    toast.error(message);
+  } finally {
+    setDeletingId(null);
   }
 };
 
@@ -51,8 +77,9 @@ const getProducts = useCallback(async () => {
 
 const filteredProducts = products.filter((item) => {
 
-  const matchSearch =
-    item.title.toLowerCase().includes(search.toLowerCase());
+  const matchSearch = (item.title || "")
+    .toLowerCase()
+    .includes(search.toLowerCase());
 
   const matchCategory =
     category === "All"
@@ -169,6 +196,12 @@ focus:border-[#d4af37]"
 
 
 
+      {error && (
+        <div className="mb-4 rounded-xl border border-red-500/40 bg-red-950/40 px-5 py-3 text-red-300">
+          {error}
+        </div>
+      )}
+
       {/* Table */}
 
      <div className="bg-[#111]
@@ -192,7 +225,19 @@ shadow-xl">
 
           <tbody>
 
-            {filteredProducts.length === 0 ? (
+            {loading ? (
+              <tr>
+
+                <td
+                  colSpan="5"
+                  className="text-center p-10 text-gray-500"
+                >
+                  Loading Products...
+                </td>
+
+              </tr>
+
+            ) : filteredProducts.length === 0 ? (
               <tr>
 
                 <td
@@ -246,9 +291,12 @@ shadow-xl">
 
                    <button
   onClick={() => handleDelete(item.id)}
-  className="bg-red-800 hover:bg-red-700 text-white px-4 py-2 rounded"
+  disabled={deletingId === item.id}
+  className={`bg-red-800 hover:bg-red-700 text-white px-4 py-2 rounded ${
+    deletingId === item.id ? "opacity-60 cursor-not-allowed" : ""
+  }`}
 >
-  Delete
+  {deletingId === item.id ? "Deleting..." : "Delete"}
 </button>
 
                   </td>

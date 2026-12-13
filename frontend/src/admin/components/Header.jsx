@@ -1,6 +1,13 @@
 import React from "react";
+import { useAuth } from "../../contexts/AuthContext";
 
 const Header = () => {
+  const { user, loading } = useAuth();
+
+  const username = !loading && user?.username ? user.username : "";
+  const email = !loading && user?.email ? user.email : "";
+  const initial = username ? username.charAt(0).toUpperCase() : "";
+
   return (
     <header className="h-20 bg-black border-b border-gray-700 flex items-center justify-between px-8">
 
@@ -16,15 +23,15 @@ const Header = () => {
 
         <div className="text-right">
           <h3 className="text-white font-semibold">
-            Administrator
+            {username}
           </h3>
           <p className="text-gray-400 text-sm">
-            admin@gmail.com
+            {email}
           </p>
         </div>
 
         <div className="w-12 h-12 rounded-full bg-yellow-500 flex items-center justify-center text-black font-bold text-lg">
-          A
+          {initial}
         </div>
 
       </div>

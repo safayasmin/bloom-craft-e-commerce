@@ -1,9 +1,18 @@
 
 import { useEffect, useState, useCallback } from "react";
-import axios from "axios";
+import api from "../../services/authApi";
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { setUsers, updateUser } from "../../redux/userSlice";
+import toast from "react-hot-toast";
+import { getApiErrorMessage } from "../../utils/getApiErrorMessage";
+
+const EMPTY_STATS = {
+  total_users: 0,
+  admins: 0,
+  customers: 0,
+  active: 0,
+};
 
 const Users = () => {
   const dispatch = useDispatch();
@@ -11,15 +20,23 @@ const Users = () => {
 
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [stats, setStats] = useState(EMPTY_STATS);
   const usersPerPage = 3;
 
   //Fetch Users
   const getUsers = useCallback(async () => {
     try {
-      const res = await axios.get("http://localhost:5000/users");
-      dispatch(setUsers(res.data));
+      const res = await api.get("/admin/users/");
+      dispatch(setUsers(res.data.users));
+      setStats(res.data.stats || EMPTY_STATS);
     } catch (error) {
       console.error("Error fetching users:", error);
+      toast.error(
+        getApiErrorMessage(
+          error,
+          "Failed to load users."
+        )
+      );
     }
   }, [dispatch]);
 
@@ -30,29 +47,42 @@ const Users = () => {
 
   //Block / Unblock
   const handleStatus = async (user) => {
-    const updatedUser = {
-      ...user,
-      status: user.status === "active" ? "Blocked" : "active",
-    };
+    const nextIsActive = user.status !== "active";
 
     try {
-      const res = await axios.put(
-        `http://localhost:5000/users/${user.id}`,
-         updatedUser
+      const res = await api.patch(
+        `/admin/users/${user.id}/status/`,
+        { is_active: nextIsActive }
       );
 
-      dispatch(updateUser(res.data));
+      dispatch(updateUser(res.data.user));
+      setStats(res.data.stats || EMPTY_STATS);
+
+      toast.success(
+        nextIsActive
+          ? "User unblocked successfully."
+          : "User blocked successfully."
+      );
     } catch (error) {
-      console.log(error);
+      console.error("Error updating user status:", error);
+      toast.error(
+        getApiErrorMessage(
+          error,
+          "Failed to update user status."
+        )
+      );
     }
   }; 
 
-  
+   
  const filteredUsers = users.filter((item) => {
-  return (
-    item.fullName.toLowerCase().includes(search.toLowerCase()) ||
-    item.username.toLowerCase().includes(search.toLowerCase()) ||
-    item.email.toLowerCase().includes(search.toLowerCase())
+  const term = search.trim().toLowerCase();
+
+  if (!term) return true;
+
+  return [item.fullName, item.username, item.email].some(
+    (value) =>
+      (value || "").toLowerCase().includes(term)
   );
 });
 
@@ -70,19 +100,13 @@ const Users = () => {
 
  
 
-  const totalUsers = users.length;
+  const totalUsers = stats.total_users;
 
-  const admins = users.filter(
-    (item) => item.role === "admin"
-  ).length;
+  const admins = stats.admins;
 
-  const customers = users.filter(
-    (item) => item.role === "user"
-  ).length;
+  const customers = stats.customers;
 
-  const activeUsers = users.filter(
-    (item) => item.status === "active"
-  ).length;
+  const activeUsers = stats.active;
 
   return (
     <div className="min-h-screen bg-gradient-to-r from-[#222222] via-[#2d2823] to-[#3a3128] p-8">

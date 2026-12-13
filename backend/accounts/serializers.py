@@ -73,7 +73,7 @@ class LoginSerializer(serializers.Serializer):
 
         if not user.is_active:
             raise serializers.ValidationError(
-                "Your account is inactive"
+                "Your account has been blocked. Please contact support."
             )
 
         refresh = RefreshToken.for_user(user)

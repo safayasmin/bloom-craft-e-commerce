@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useAuth } from "../contexts/AuthContext";
+import { getApiErrorMessage } from "../utils/getApiErrorMessage";
 
 const Login = () => {
   const { login } = useAuth();
@@ -38,7 +39,7 @@ const handleSubmit = async (e) => {
 
   } catch (err) {
     console.error("Login Error:", err);
-    toast.error(err.response?.data?.detail || "Login Failed");
+    toast.error(getApiErrorMessage(err, "Login Failed"));
   }
 };
 

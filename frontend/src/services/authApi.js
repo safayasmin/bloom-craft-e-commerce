@@ -11,6 +11,8 @@ const api = axios.create({
 // Access token stored only in memory
 let accessToken = null;
 
+let refreshPromise = null;
+
 export const setAccessToken = (token) => {
   accessToken = token;
 };
@@ -86,6 +88,42 @@ export const getCurrentUser = async () => {
   return res.data;
 };
 
+// AUTOMATIC TOKEN REFRESH
+api.interceptors.response.use(
+  (response) => response,
+
+  async (error) => {
+    const originalRequest = error.config;
+
+    if (
+      error.response?.status !== 401 ||
+      !originalRequest ||
+      originalRequest._retry ||
+      originalRequest.url?.includes("/accounts/login/") ||
+      originalRequest.url?.includes("/accounts/token/refresh/")
+    ) {
+      return Promise.reject(error);
+    }
+
+    originalRequest._retry = true;
+
+    try {
+      if (!refreshPromise) {
+        refreshPromise = refreshAccessToken().finally(() => {
+          refreshPromise = null;
+        });
+      }
+
+      await refreshPromise;
+
+      return api(originalRequest);
+    } catch (refreshError) {
+      setAccessToken(null);
+      return Promise.reject(refreshError);
+    }
+  }
+);
+
 // LOGOUT
 export const logoutUser = async () => {
   const csrfToken = await getCSRFToken();
@@ -106,15 +144,6 @@ export const logoutUser = async () => {
 };
 
 export default api;
-
-
-
-
-
-
-
-
-
 
 
 

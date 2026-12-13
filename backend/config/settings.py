@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     'cart',
     'wishlist',
     'orders',
+    'admin_panel',
     
 ]
 

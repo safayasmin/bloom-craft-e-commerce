@@ -46,19 +46,37 @@ if (username === fullName) {
       return toast.error("Password and Confirm Password do not match");
 
     try {
+
 await registerUser(form);
 
-  toast.success("Registration Successful");
+toast.success("OTP sent to your email!");
 
-  navigate("/login");
+navigate("/verify-email", {
+  state: { email: form.email.trim() }
+});
 
 } catch (err) {
   const errorData = err.response?.data;
 
+  const emailError = errorData?.email?.[0];
+
+  if (
+    emailError &&
+    emailError.toLowerCase().includes("already exists")
+  ) {
+    toast("This email is already registered. Please verify it.");
+
+    navigate("/verify-email", {
+      state: { email: form.email.trim() }
+    });
+
+    return;
+  }
+
   if (errorData) {
     const firstError = Object.values(errorData).flat()[0];
     toast.error(firstError);
-    } else {
+  } else {
     toast.error("Something went wrong");
   }
 }

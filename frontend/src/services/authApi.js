@@ -46,6 +46,24 @@ export const registerUser = async (userData) => {
   return res.data;
 };
 
+export const verifyEmail = async (email, otp) => {
+  const res = await api.post("/accounts/verify-email/", {
+    email,
+    otp,
+  });
+
+  return res.data;
+};
+
+// RESEND EMAIL OTP
+export const resendEmailOTP = async (email) => {
+  const res = await api.post("/accounts/resend-email-otp/", {
+    email,
+  });
+
+  return res.data;
+};
+
 
 // LOGIN
 export const loginUser = async (email, password) => {
@@ -146,59 +164,46 @@ export const logoutUser = async () => {
   }
 };
 
+
+
+// FORGOT PASSWORD
+export const forgotPassword = async (email) => {
+  const res = await api.post("/accounts/forgot-password/", {
+    email,
+  });
+
+  return res;
+};
+
+// VERIFY FORGOT PASSWORD OTP
+export const verifyForgotPasswordOTP = async (email, otp) => {
+  const res = await api.post("/accounts/verify-forgot-password-otp/", {
+    email,
+    otp,
+  });
+
+  return res;
+};
+
+// RESET PASSWORD
+export const resetPassword = async (
+  email,
+  otp,
+  newPassword,
+  confirmPassword
+) => {
+  const res = await api.post("/accounts/reset-password/", {
+    email,
+    otp,
+    new_password: newPassword,
+    confirm_password: confirmPassword,
+  });
+
+  return res;
+};
+
+
 export default api;
 
 
 
-
-
-
-
-
-// import axios from "axios";
-
-// const API = "http://localhost:8000/api/accounts";
-
-// // Axios instance
-// const api = axios.create({
-//   baseURL: API,
-//   withCredentials: true,
-// });
-
-// // GET CSRF TOKEN
-// export const getCSRFToken = async () => {
-//   const res = await api.get("/csrf/");
-//   return res.data.csrfToken;
-// };
-
-// // REGISTER
-// export const registerUser = async (userData) => {
-//   const res = await api.post("/register/", {
-//     username: userData.username,
-//     email: userData.email,
-//     password: userData.password,
-//     confirm_password: userData.confirmPassword,
-//   });
-
-//   return res.data;
-// };
-
-// // LOGIN
-// export const loginUser = async (email, password) => {
-//   const csrfToken = await getCSRFToken();
-
-//   const res = await api.post(
-//     "/login/",
-//     {
-//       email,
-//       password,
-//     },
-//     {
-//       headers: {
-//         "X-CSRFToken": csrfToken,
-//       },
-//     }
-//   );
-
-//   return res.data;
-// };

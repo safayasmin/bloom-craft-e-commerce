@@ -113,6 +113,14 @@ const handleSubmit = async (e) => {
         >
           Login
         </button>
+        <div className="text-right mb-4">
+  <Link
+    to="/forgot-password"
+    className="text-sm text-[#d4af37] hover:underline"
+  >
+    Forgot Password?
+  </Link>
+</div>
 
         <p className="text-center mt-4 text-gray-400">
           No account?

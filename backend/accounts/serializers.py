@@ -117,6 +117,11 @@ class LoginSerializer(serializers.Serializer):
                 "Your account has been blocked. Please contact support."
             )
 
+        # if not user.is_email_verified:
+        #     raise serializers.ValidationError(
+        #         "Please verify your email before logging in."
+        #     )
+
         refresh = RefreshToken.for_user(user)
 
         return {
@@ -126,6 +131,7 @@ class LoginSerializer(serializers.Serializer):
             'refresh': str(refresh),
             'access': str(refresh.access_token)
         }
+
 
 
 

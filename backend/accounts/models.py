@@ -73,3 +73,28 @@ class PasswordResetOTP(models.Model):
 
     def is_expired(self):
         return timezone.now() > self.expires_at
+
+
+class EmailVerificationOTP(models.Model):
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='email_verification_otps'
+    )
+
+    otp = models.CharField(max_length=128)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    expires_at = models.DateTimeField(default=default_otp_expiry)
+
+    attempts = models.PositiveSmallIntegerField(default=0)
+
+    is_verified = models.BooleanField(default=False)
+
+    def is_expired(self):
+        return timezone.now() > self.expires_at
+
+    def __str__(self):
+        return f"Email verification OTP - {self.user.email}"

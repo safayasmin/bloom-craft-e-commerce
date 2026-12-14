@@ -30,6 +30,7 @@ urlpatterns = [
     path('api/wishlist/', include('wishlist.urls')),
     path('api/orders/', include('orders.urls')),
     path('api/admin/', include('admin_panel.urls')),
+    
 ]
 
 if settings.DEBUG:

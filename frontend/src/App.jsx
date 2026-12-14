@@ -11,6 +11,10 @@ import { useAuth } from "./contexts/AuthContext";
 import PageLoader from "./component/PageLoader";
 import ScrollToTop from "./component/ScrollToTop";
 
+import ForgotPassword from "./pages/ForgotPassword";
+import VerifyResetOTP from "./pages/VerifyResetOTP";
+import ResetPassword from "./pages/ResetPassword";
+
 // Lazy-loaded public & shop routes
 const Home = lazy(() => import("./component/Home"));
 const Category = lazy(() => import("./category/Category"));
@@ -26,6 +30,7 @@ const Razorpay = lazy(() => import("./pages/Razorpay"));
 const ProfileDashboard = lazy(() => import("./pages/profile/ProfileDashboard"));
 const Login = lazy(() => import("./Authentication/Login"));
 const Register = lazy(() => import("./Authentication/Register"));
+const VerifyEmail = lazy(() => import("./Authentication/VerifyEmail"));
 
 // Route guards
 import ProtectedRoute from "./routes/ProtectedRoute";
@@ -41,6 +46,9 @@ const Users = lazy(() => import("./admin/users/Users"));
 const AdminOrders = lazy(() => import("./admin/orders/AdminOrders"));
 const OrderDetails = lazy(() => import("./admin/orders/OrderDetails"));
 const Safa = lazy(() => import("./admin/Safa"));
+
+
+
 
 function App() {
   const { user } = useAuth();
@@ -107,6 +115,12 @@ useEffect(() => {
 
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+
+            <Route path="/verify-reset-otp" element={<VerifyResetOTP />} />
+
+            <Route path="/reset-password" element={<ResetPassword />} />
 
             <Route
               path="/wishlist"
@@ -156,6 +170,8 @@ useEffect(() => {
               <Route path="orders" element={<AdminOrders />} />
               <Route path="orders/:id" element={<OrderDetails />} />
               <Route path="safa" element={<Safa />} />
+
+              
             </Route>
           </Routes>
         </Suspense>

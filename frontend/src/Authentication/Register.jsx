@@ -24,6 +24,17 @@ const Register = () => {
     if (form.username.length < 3)
       return toast.error("Username must be at least 3 characters");
 
+    const username = form.username.trim().toLowerCase();
+const fullName = form.fullName.trim().toLowerCase();
+
+if (/^\d+$/.test(username)) {
+  return toast.error("Username cannot contain only numbers");
+}
+
+if (username === fullName) {
+  return toast.error("Username and Full Name cannot be the same");
+}
+
     if (!validateEmail(form.email))
       return toast.error("Invalid Email");
 

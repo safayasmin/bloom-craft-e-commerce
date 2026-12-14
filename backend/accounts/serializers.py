@@ -4,11 +4,15 @@ from .models import User
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth.password_validation import validate_password
 
+
+
 class RegisterSerializer(serializers.ModelSerializer):
 
-    def validate_password(self, value):
-        validate_password(value)
-        return value
+    full_name = serializers.CharField(
+        write_only=True,
+        required=True,
+        max_length=100
+    )
 
     password = serializers.CharField(
         write_only=True,
@@ -19,32 +23,69 @@ class RegisterSerializer(serializers.ModelSerializer):
         write_only=True
     )
 
+    def validate_username(self, value):
+        value = value.strip()
+
+        if not value:
+            raise serializers.ValidationError(
+                "Username is required."
+            )
+
+        if value.isdigit():
+            raise serializers.ValidationError(
+                "Username cannot contain only numbers."
+            )
+
+        if not value[0].isalpha():
+            raise serializers.ValidationError(
+                "Username must start with a letter."
+            )
+
+        return value
+
+    def validate_password(self, value):
+        validate_password(value)
+        return value
+
+    def validate(self, attrs):
+        username = attrs.get('username', '').strip()
+        full_name = attrs.get('full_name', '').strip()
+
+        if username.casefold() == full_name.casefold():
+            raise serializers.ValidationError({
+                'username': 'Username and full name cannot be the same.'
+            })
+
+        if attrs['password'] != attrs['confirm_password']:
+            raise serializers.ValidationError({
+                'confirm_password': 'Passwords do not match.'
+            })
+
+        return attrs
+
     class Meta:
         model = User
         fields = [
             'id',
             'username',
+            'full_name',
             'email',
             'password',
             'confirm_password'
         ]
 
-    def validate(self, attrs):
-        if attrs['password'] != attrs['confirm_password']:
-            raise serializers.ValidationError({
-                'confirm_password': 'Passwords do not match'
-            })
-
-        return attrs
-
     def create(self, validated_data):
         validated_data.pop('confirm_password')
+        full_name = validated_data.pop('full_name')
 
-        user = User.objects.create_user(
-            username=validated_data['username'],
-            email=validated_data['email'],
-            password=validated_data['password']
+        name_parts = full_name.split(maxsplit=1)
+
+        validated_data['first_name'] = name_parts[0]
+        validated_data['last_name'] = (
+            name_parts[1] if len(name_parts) > 1 else ''
         )
+
+        user = User.objects.create_user(**validated_data)
 
         return user
 

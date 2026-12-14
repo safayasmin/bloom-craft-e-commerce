@@ -32,17 +32,20 @@ export const getCSRFToken = async () => {
   return res.data.csrfToken;
 };
 
+
 // REGISTER
 export const registerUser = async (userData) => {
   const res = await api.post("/accounts/register/", {
-    username: userData.username,
-    email: userData.email,
+    username: userData.username.trim(),
+    full_name: userData.fullName.trim(),
+    email: userData.email.trim(),
     password: userData.password,
     confirm_password: userData.confirmPassword,
   });
 
   return res.data;
 };
+
 
 // LOGIN
 export const loginUser = async (email, password) => {

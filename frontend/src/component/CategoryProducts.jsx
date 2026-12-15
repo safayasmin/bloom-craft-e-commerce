@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import ProductCard from "../explore/ProductCard";
-import axios from "axios";
+import api from "../services/authApi";
 
 const CategoryProducts = ({ category }) => {
   const [products, setProducts] = useState([]);
@@ -8,7 +8,8 @@ const CategoryProducts = ({ category }) => {
 
   useEffect(() => {
     let isMounted = true;
-    axios.get("http://localhost:5000/Products")
+    api
+      .get("/products/")
       .then((res) => {
         if (isMounted) {
           setProducts(res.data);

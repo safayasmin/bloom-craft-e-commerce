@@ -1,6 +1,9 @@
 
+from datetime import timedelta
+
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 class Order(models.Model):
@@ -71,13 +74,17 @@ class Order(models.Model):
         max_length=100,
         blank=True,
         null=True,
+        unique=True,
     )
 
     razorpay_payment_id = models.CharField(
         max_length=100,
         blank=True,
         null=True,
+        unique=True,
     )
+
+    stock_deducted = models.BooleanField(default=False)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -114,3 +121,53 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return f"{self.product_name} - {self.quantity}"
+
+
+class PendingRazorpayCheckout(models.Model):
+
+    STATUS_CHOICES = [
+        ("pending", "Pending"),
+        ("paid", "Paid"),
+        ("failed", "Failed"),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="pending_razorpay_checkouts",
+    )
+    razorpay_order_id = models.CharField(max_length=100, unique=True)
+    razorpay_payment_id = models.CharField(max_length=100, blank=True, null=True)
+    amount_paise = models.PositiveIntegerField()
+    total_amount = models.DecimalField(max_digits=12, decimal_places=2)
+    currency = models.CharField(max_length=10, default="INR")
+    full_name = models.CharField(max_length=150)
+    phone = models.CharField(max_length=15)
+    address = models.TextField()
+    city = models.CharField(max_length=100)
+    state = models.CharField(max_length=100)
+    pincode = models.CharField(max_length=10)
+    items_snapshot = models.JSONField(default=list)
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="pending",
+    )
+    order = models.OneToOneField(
+        Order,
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name="razorpay_checkout",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def is_expired(self, expiry_minutes=None):
+        """Return True when an unverified checkout exceeded its allowed TTL."""
+        if expiry_minutes is None:
+            expiry_minutes = getattr(settings, "RAZORPAY_PENDING_EXPIRY_MINUTES", 30)
+        return timezone.now() > self.created_at + timedelta(minutes=expiry_minutes)
+
+    def __str__(self):
+        return f"{self.razorpay_order_id} ({self.status})"

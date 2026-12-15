@@ -1,6 +1,6 @@
 
 import { useEffect, useMemo, useState } from "react";
-import axios from "axios";
+import api from "../services/authApi";
 
 import SearchBar from "./SearchBar";
 import FilterSidebar from "./FilterSidebar";
@@ -16,8 +16,8 @@ const Explore = () => {
 
   useEffect(() => {
     let isMounted = true;
-    axios
-      .get("http://localhost:5000/Products")
+    api
+      .get("/products/")
       .then((res) => {
         if (isMounted) {
           setProducts(res.data);

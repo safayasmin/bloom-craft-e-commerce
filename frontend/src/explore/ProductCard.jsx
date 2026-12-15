@@ -16,8 +16,6 @@ import { setWishlist } from "../redux/wishlistSlice";
 import { useAuth } from "../contexts/AuthContext";
 import toast from "react-hot-toast";
 
-document
-
 const ProductCard = ({ product, index = 0 }) => {
   const navigate = useNavigate();
   const { user } = useAuth();

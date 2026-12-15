@@ -194,8 +194,6 @@ focus:border-[#d4af37]"
 </div>
 
 
-
-
       {error && (
         <div className="mb-4 rounded-xl border border-red-500/40 bg-red-950/40 px-5 py-3 text-red-300">
           {error}

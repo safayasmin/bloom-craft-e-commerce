@@ -6,19 +6,19 @@ const Categories = () => {
     {
       id: 1,
       title: "Real Flowers",
-      image: "/images/rflowercard.webp",
+      image: "/images/rflower3.png",
       link: "/realflower",
     },
     {
       id: 2,
       title: "Crochet Collection",
-      image: "/images/cflowercard.webp",
+      image: "/images/cflower2.png",
       link: "/crochet",
     },
     {
       id: 3,
       title: "Wedding Collection",
-      image: "/images/wflower2.webp",
+      image: "/images/wflower1.webp",
       link: "/wedding",
     },              
   ];

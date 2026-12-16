@@ -1,14 +1,14 @@
 const images = [
-  { src: "/images/rflower1.webp", alt: "Red rose handcrafted bouquet" },
-  { src: "/images/cflower8.webp", alt: "Crochet artisanal floral bouquet" },
-  { src: "/images/rflower2.webp", alt: "Velvet scarlet roses arrangement" },
-  { src: "/images/cflower7.webp", alt: "Hand-knitted delicate blossom bouquet" },
-  { src: "/images/rflower3.webp", alt: "Crimson charm fresh bouquet" },
-  { src: "/images/cflower4.webp", alt: "Crochet pastel daisy bouquet" },
-  { src: "/images/rflower5.webp", alt: "Royal ruby botanical bouquet" },
-  { src: "/images/cflower3.webp", alt: "Artisan knit sunflower bouquet" },
-  { src: "/images/rflower4.webp", alt: "Scarlet romance floral design" },
-  { src: "/images/rflower6.webp", alt: "Luxury red rose display" },
+  { src: "/images/collage1.webp", alt: "Velvet crimson garden roses wrapped in charcoal paper with gold ribbon" },
+  { src: "/images/collage3.webp", alt: "Handmade dusty rose and cream crochet flower bouquet in linen wrap" },
+  { src: "/images/collage2.webp", alt: "Blush peonies and ivory ranunculus bouquet tied with champagne satin ribbon" },
+  { src: "/images/collage7.webp", alt: "Artisan golden crocheted sunflower and lilac lavender bouquet" },
+  { src: "/images/collage5.webp", alt: "Cascading white phalaenopsis orchids and ivory garden roses bouquet" },
+  { src: "/images/collage9.webp", alt: "Pastel lilac delphiniums, mauve sweet peas, and blush spray rose bouquet" },
+  { src: "/images/collage6.webp", alt: "Soft sky-blue hydrangeas and white lisianthus bouquet with slate ribbon" },
+  { src: "/images/collage4.webp", alt: "Golden sunflowers and English lavender arrangement in dark ceramic vase" },
+  { src: "/images/collage8.webp", alt: "Honey-champagne and apricot English roses with chamomile in amber glass" },
+  { src: "/images/collage10.webp", alt: "Cream dahlias, terracotta roses, and burgundy berries tied in black velvet" },
 ];
 
 export default function FlowerBouquetCollage() {

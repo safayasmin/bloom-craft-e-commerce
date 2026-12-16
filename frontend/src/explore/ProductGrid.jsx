@@ -7,7 +7,7 @@ const ProductGrid = ({ products }) => {
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
           <h2 className="text-3xl text-white font-semibold">
-            No Products Found
+            No Products Found here
           </h2>
           
           <p className="text-gray-400 mt-3">

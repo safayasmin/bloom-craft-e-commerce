@@ -204,7 +204,7 @@ const Wishlist = () => {
                   <button
                     onClick={() => handleAddToCart(product)}
                     disabled={addingProductId === product.id}
-                    className="w-full mt-4 py-3 bg-[#d4af37] text-black rounded-lg font-semibold disabled:opacity-50"
+                    className="w-full mt-4 min-h-[44px] py-3 bg-[#d4af37] text-black rounded-lg font-semibold transition-all duration-300 ease-out touch-manipulation select-none [@media(hover:hover)]:hover:bg-[#e5c158] [@media(hover:hover)]:hover:-translate-y-0.5 [@media(hover:hover)]:hover:shadow-[0_8px_22px_rgba(212,175,55,0.35)] active:scale-95 active:bg-[#b89424] active:shadow-inner disabled:opacity-50 disabled:active:scale-100"
                   >
                     {addingProductId === product.id
                       ? "Adding..."

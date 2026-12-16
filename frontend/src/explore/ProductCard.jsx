@@ -1,4 +1,4 @@
-import React from "react";
+import React, { memo } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
@@ -232,16 +232,34 @@ const handleWishlist = async () => {
               left-4
               right-4
               bottom-4
-              translate-y-20
-              group-hover:translate-y-0
+              translate-y-0
+              [@media(hover:hover)]:translate-y-20
+              [@media(hover:hover)]:group-hover:translate-y-0
               transition-all
-              duration-500
+              duration-300
+              ease-out
               bg-[#d4af37]
               text-black
+              min-h-[44px]
               py-3
               rounded-xl
               font-bold
-              hover:bg-yellow-400
+              touch-manipulation
+              select-none
+              [@media(hover:hover)]:hover:bg-[#e5c158]
+              [@media(hover:hover)]:hover:scale-[1.02]
+              [@media(hover:hover)]:hover:-translate-y-0.5
+              [@media(hover:hover)]:hover:shadow-[0_10px_24px_rgba(212,175,55,0.38)]
+              active:scale-95
+              active:bg-[#b89424]
+              active:shadow-inner
+              disabled:opacity-75
+              disabled:cursor-default
+              disabled:active:scale-100
+              [@media(hover:hover)]:disabled:hover:scale-100
+              [@media(hover:hover)]:disabled:hover:translate-y-0
+              [@media(hover:hover)]:disabled:hover:bg-[#d4af37]
+              [@media(hover:hover)]:disabled:hover:shadow-none
             "
           >
           {isInCart ? "Added To Cart" : "Add To Cart"}
@@ -274,4 +292,4 @@ const handleWishlist = async () => {
   );
 };
 
-export default ProductCard;
+export default memo(ProductCard);

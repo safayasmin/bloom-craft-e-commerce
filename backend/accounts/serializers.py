@@ -155,10 +155,11 @@ class ForgotPasswordSerializer(serializers.Serializer):
     email = serializers.EmailField()
 
     def validate_email(self, value):
+        normalized = value.strip().lower()
 
-        if not User.objects.filter(email=value).exists():
+        if not User.objects.filter(email__iexact=normalized).exists():
             raise serializers.ValidationError(
                 "No account found with this email"
             )
 
-        return value
+        return normalized

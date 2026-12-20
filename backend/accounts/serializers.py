@@ -11,7 +11,7 @@ class RegisterSerializer(serializers.ModelSerializer):
     full_name = serializers.CharField(
         write_only=True,
         required=True,
-        max_length=100
+        max_length=20
     )
 
     password = serializers.CharField(
@@ -73,6 +73,12 @@ class RegisterSerializer(serializers.ModelSerializer):
             'password',
             'confirm_password'
         ]
+
+        extra_kwargs = {
+        'username': {
+            'max_length': 20
+        }
+    }
 
     def create(self, validated_data):
         validated_data.pop('confirm_password')

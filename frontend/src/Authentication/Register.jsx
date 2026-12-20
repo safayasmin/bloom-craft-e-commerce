@@ -35,6 +35,24 @@ if (username === fullName) {
   return toast.error("Username and Full Name cannot be the same");
 }
 
+
+
+if (!/[a-zA-Z]/.test(form.username.trim())) {
+  return toast.error("Username must contain at least one letter");
+}
+
+if (!/[a-zA-Z]/.test(form.fullName.trim())) {
+  return toast.error("Full Name must contain letters");
+}
+
+if (/^\d/.test(form.fullName.trim())) {
+  return toast.error("Full Name cannot start with a number");
+}
+
+if (!/^[a-zA-Z][a-zA-Z\s]*$/.test(form.fullName.trim())) {
+  return toast.error("Full Name must contain only letters");
+}
+
     if (!validateEmail(form.email))
       return toast.error("Invalid Email");
 
@@ -105,6 +123,7 @@ return (
 
         <input
           placeholder="Username"
+          maxLength={20}
           className="w-full p-3 mb-3 bg-transparent border border-gray-600 text-white"
           value={form.username}
           onChange={(e) =>
@@ -114,6 +133,7 @@ return (
 
         <input
           placeholder="Full Name"
+          maxLength={20}
           className="w-full p-3 mb-3 bg-transparent border border-gray-600 text-white"
           value={form.fullName}
           onChange={(e) =>

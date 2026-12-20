@@ -33,7 +33,7 @@ class RegisterSerializer(serializers.ModelSerializer):
 
         if value.isdigit():
             raise serializers.ValidationError(
-                "Username cannot contain only numbers."
+                "username cannot contain only numbers."
             )
 
         if not value[0].isalpha():

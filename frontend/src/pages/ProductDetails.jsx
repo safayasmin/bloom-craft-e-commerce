@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 
 import Navbar from "../component/Navbar";
 import Footer from "../component/Footer";
+import ProductImageViewer from "../component/ProductImageViewer";
 import { FiHeart, FiShoppingCart } from "../component/Icons";
 import { getProductById } from "../services/productApi";
 import { addToCart, getCart, updateCartItem } from "../services/cartApi";
@@ -39,8 +40,6 @@ const ProductDetails = () => {
   const [notFound, setNotFound] = useState(false);
   const [fetchError, setFetchError] = useState("");
 
-  const [selectedImage, setSelectedImage] = useState("");
-  const [imageError, setImageError] = useState(false);
   const [quantity, setQuantity] = useState(1);
 
   const [addingToCart, setAddingToCart] = useState(false);
@@ -57,8 +56,6 @@ const ProductDetails = () => {
       .then((data) => {
         if (isCancelled) return;
         setProduct(data);
-        setSelectedImage(data?.img || "");
-        setImageError(false);
         setQuantity(1);
         setNotFound(false);
         setFetchError("");
@@ -89,20 +86,6 @@ const ProductDetails = () => {
     setFetchError("");
     setRetryNonce((prev) => prev + 1);
   }, []);
-
-  const galleryImages = useMemo(() => {
-    if (!product) return [];
-
-    const candidates = [
-      product.img,
-      ...(Array.isArray(product.images) ? product.images : []),
-      ...(Array.isArray(product.additional_images)
-        ? product.additional_images
-        : []),
-    ].filter((src) => typeof src === "string" && src.trim().length > 0);
-
-    return [...new Set(candidates)];
-  }, [product]);
 
   const hasFiniteStock =
     typeof product?.stock === "number" && !Number.isNaN(product.stock);
@@ -401,89 +384,17 @@ const ProductDetails = () => {
           {!loading && !notFound && !fetchError && product && (
             <div className="bg-black/45 backdrop-blur-xl border border-[#D4AF37]/25 rounded-3xl p-5 sm:p-8 lg:p-10 shadow-[0_24px_80px_rgba(0,0,0,0.65)]">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-                {/* Product Media */}
-                <div className="lg:col-span-6 space-y-4">
-                  <div className="relative overflow-hidden rounded-2xl border border-[#D4AF37]/20 bg-[#181818] aspect-square">
-                    {selectedImage && !imageError ? (
-                      <img
-                        src={selectedImage}
-                        alt={product.title || "BloomCraft floral arrangement"}
-                        onError={() => setImageError(true)}
-                        className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center text-center p-6 bg-gradient-to-br from-[#1b1b1b] to-[#111111]">
-                        <span
-                          className="text-2xl text-[#D4AF37] mb-2"
-                          style={{ fontFamily: "Playfair Display, serif" }}
-                        >
-                          BloomCraft
-                        </span>
-                        <span className="text-xs uppercase tracking-[2px] text-gray-400">
-                          Image unavailable
-                        </span>
-                      </div>
-                    )}
-
-                    <Link
-                      to={categoryPath}
-                      className="absolute top-4 left-4 bg-[#D4AF37] text-black px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider shadow-lg hover:bg-[#e5c158] transition"
-                    >
-                      {categoryLabel}
-                    </Link>
-
-                    <button
-                      type="button"
-                      onClick={handleWishlist}
-                      disabled={updatingWishlist}
-                      aria-label={
-                        isWishlisted
-                          ? "Remove from wishlist"
-                          : "Add to wishlist"
-                      }
-                      className="absolute top-4 right-4 w-11 h-11 rounded-full bg-black/75 backdrop-blur-md border border-[#D4AF37]/30 flex items-center justify-center hover:border-[#D4AF37] hover:scale-105 transition cursor-pointer disabled:opacity-60"
-                    >
-                      <FiHeart
-                        size={20}
-                        className={
-                          isWishlisted
-                            ? "text-[#D4AF37] fill-[#D4AF37]"
-                            : "text-white"
-                        }
-                      />
-                    </button>
-                  </div>
-
-                  {/* Additional Images (only shown if multiple images exist) */}
-                  {galleryImages.length > 1 && (
-                    <div className="grid grid-cols-4 sm:grid-cols-5 gap-3">
-                      {galleryImages.map((imgUrl, idx) => {
-                        const isActive = selectedImage === imgUrl;
-                        return (
-                          <button
-                            key={`${imgUrl}-${idx}`}
-                            type="button"
-                            onClick={() => {
-                              setSelectedImage(imgUrl);
-                              setImageError(false);
-                            }}
-                            aria-label={`View image ${idx + 1}`}
-                            className={`aspect-square rounded-xl overflow-hidden border transition cursor-pointer ${
-                              isActive
-                                ? "border-[#D4AF37] ring-2 ring-[#D4AF37]/40"
-                                : "border-white/15 opacity-75 hover:opacity-100 hover:border-[#D4AF37]/50"
-                            }`}
-                          >
-                            <img
-                              src={imgUrl}
-                              alt={`${product.title} view ${idx + 1}`}
-                              className="w-full h-full object-cover"
-                            />
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
+                {/* Product Media, Crop & Zoom Viewer */}
+                <div className="lg:col-span-6">
+                  <ProductImageViewer
+                    key={product.id}
+                    product={product}
+                    categoryLabel={categoryLabel}
+                    categoryPath={categoryPath}
+                    isWishlisted={isWishlisted}
+                    updatingWishlist={updatingWishlist}
+                    onToggleWishlist={handleWishlist}
+                  />
                 </div>
 
                 {/* Product Information */}

@@ -20,6 +20,7 @@ const Home = lazy(() => import("./component/Home"));
 const Category = lazy(() => import("./category/Category"));
 const About = lazy(() => import("./about/About"));
 const CategoryPage = lazy(() => import("./pages/CategoryPages"));
+const ProductDetails = lazy(() => import("./pages/ProductDetails"));
 const ExploreHome = lazy(() => import("./explore/Explorehome"));
 const Wishlist = lazy(() => import("./pages/Wishlist"));
 const Cart = lazy(() => import("./pages/Cart"));
@@ -110,6 +111,7 @@ useEffect(() => {
                 </ProtectedRoute>
               }
             />
+            <Route path="/products/:id" element={<ProductDetails />} />
             <Route path="/:category" element={<CategoryPage />} />
             <Route path="/explore" element={<ExploreHome />} />
 

@@ -46,7 +46,8 @@ const isWishlisted = wishlist.some(
 );
 
 
-const handleCart = async () => {
+const handleCart = async (e) => {
+  e.stopPropagation();
   if (!user) {
     navigate("/login");
     return;
@@ -79,7 +80,8 @@ const handleCart = async () => {
 
 
 
-const handleWishlist = async () => {
+const handleWishlist = async (e) => {
+  e.stopPropagation();
   if (!user) {
     navigate("/login");
     return;
@@ -130,7 +132,9 @@ const handleWishlist = async () => {
       className="group"
     >
       <div
+        onClick={() => navigate(`/products/${product.id}`)}
         className="
+          cursor-pointer
           bg-[#181818]
           rounded-3xl
           overflow-hidden

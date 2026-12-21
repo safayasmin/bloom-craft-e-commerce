@@ -169,12 +169,16 @@ const Wishlist = () => {
                   <img
                     src={product.img}
                     alt={product.title}
-                    className="w-full h-[280px] object-cover rounded-lg"
+                    onClick={() => navigate(`/products/${product.id}`)}
+                    className="w-full h-[280px] object-cover rounded-lg cursor-pointer"
                     loading="lazy"
                   />
 
                   <div className="flex justify-between items-start gap-3 mt-4">
-                    <h3 className="text-white">
+                    <h3
+                      onClick={() => navigate(`/products/${product.id}`)}
+                      className="text-white cursor-pointer hover:text-[#d4af37] transition"
+                    >
                       {product.title}
                     </h3>
 

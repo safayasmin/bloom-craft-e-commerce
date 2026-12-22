@@ -327,7 +327,17 @@ const OrderDetails = () => {
                 </td>
 
                 <td className="p-5 text-white">
-                  {item.product_name}
+                  <div>{item.product_name}</div>
+                  {(item.selected_size || item.selected_color) && (
+                    <div className="text-xs text-[#d4af37] mt-1">
+                      {item.selected_size ? `Size: ${item.selected_size}` : ""}
+                      {item.selected_flower_count
+                        ? ` (${item.selected_flower_count} Flowers)`
+                        : ""}
+                      {item.selected_size && item.selected_color ? " · " : ""}
+                      {item.selected_color ? `Color: ${item.selected_color}` : ""}
+                    </div>
+                  )}
                 </td>
 
                 <td className="p-5 text-white">

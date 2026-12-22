@@ -1,4 +1,3 @@
-
 import api from "./authApi";
 
 // Get logged-in user's cart
@@ -7,12 +6,22 @@ export const getCart = async () => {
   return response.data;
 };
 
-// Add product to cart
-export const addToCart = async (productId, quantity = 1) => {
-  const response = await api.post("/cart/", {
+// Add product (and optional variant/color) to cart
+export const addToCart = async (productId, quantity = 1, options = {}) => {
+  const payload = {
     product_id: productId,
     quantity,
-  });
+  };
+
+  if (options?.variantId !== undefined && options?.variantId !== null) {
+    payload.variant_id = options.variantId;
+  }
+
+  if (typeof options?.selectedColor === "string" && options.selectedColor.trim()) {
+    payload.selected_color = options.selectedColor.trim();
+  }
+
+  const response = await api.post("/cart/", payload);
 
   return response.data;
 };

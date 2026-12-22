@@ -6,7 +6,17 @@ from .models import Order, OrderItem, PendingRazorpayCheckout
 class OrderItemInline(admin.TabularInline):
     model = OrderItem
     extra = 0
-    readonly_fields = ("product", "product_name", "quantity", "price", "subtotal")
+    readonly_fields = (
+        "product",
+        "variant",
+        "product_name",
+        "selected_size",
+        "selected_flower_count",
+        "selected_color",
+        "quantity",
+        "price",
+        "subtotal",
+    )
 
 
 @admin.register(Order)
@@ -29,7 +39,16 @@ class OrderAdmin(admin.ModelAdmin):
 
 @admin.register(OrderItem)
 class OrderItemAdmin(admin.ModelAdmin):
-    list_display = ("order", "product_name", "quantity", "price", "subtotal")
+    list_display = (
+        "order",
+        "product_name",
+        "selected_size",
+        "selected_flower_count",
+        "selected_color",
+        "quantity",
+        "price",
+        "subtotal",
+    )
     search_fields = ("order__order_number", "product_name")
 
 

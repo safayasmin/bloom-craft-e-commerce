@@ -13,7 +13,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from cart.models import CartItem
-from products.models import Product
+from products.models import Product, ProductVariant
 
 from .models import Order, OrderItem, PendingRazorpayCheckout
 from .serializers import OrderSerializer
@@ -41,7 +41,7 @@ def _validate_shipping_data(data):
 
 
 def _prepare_cart_order_lines(cart_items):
-    """Validate cart items and compute server-side line totals from DB product prices."""
+    """Validate cart items and compute server-side line totals from DB product/variant prices."""
     if not cart_items:
         raise ValidationError({"detail": "Your cart is empty."})
 
@@ -49,20 +49,56 @@ def _prepare_cart_order_lines(cart_items):
     order_lines = []
     for item in cart_items:
         product = item.product
+        variant = item.variant
+        selected_color = (item.selected_color or "").strip()
+
         if not product.is_active:
             raise ValidationError(
                 {"detail": f"'{product.title}' is no longer available."}
             )
         if item.quantity < 1:
             raise ValidationError({"detail": "Invalid cart quantity."})
-        if product.stock is not None and item.quantity > product.stock:
-            raise ValidationError(
-                {"detail": f"Insufficient stock for '{product.title}'."}
-            )
-        price = Decimal(str(product.price))
+
+        if variant is not None:
+            if variant.product_id != product.id or not variant.is_active:
+                raise ValidationError(
+                    {"detail": f"Selected option for '{product.title}' is no longer available."}
+                )
+            if item.quantity > variant.stock:
+                raise ValidationError(
+                    {
+                        "detail": (
+                            f"Insufficient stock for '{product.title}' ({variant.size})."
+                        )
+                    }
+                )
+            price = Decimal(str(variant.price))
+            selected_size = variant.size
+            selected_flower_count = variant.flower_count
+        else:
+            if product.stock is not None and item.quantity > product.stock:
+                raise ValidationError(
+                    {"detail": f"Insufficient stock for '{product.title}'."}
+                )
+            price = Decimal(str(product.price))
+            selected_size = ""
+            selected_flower_count = None
+
         subtotal = price * item.quantity
         total += subtotal
-        order_lines.append((product, product.title, item.quantity, price, subtotal))
+        order_lines.append(
+            (
+                product,
+                variant,
+                product.title,
+                selected_size,
+                selected_flower_count,
+                selected_color,
+                item.quantity,
+                price,
+                subtotal,
+            )
+        )
 
     if total <= 0:
         raise ValidationError({"detail": "Invalid order amount."})
@@ -71,35 +107,93 @@ def _prepare_cart_order_lines(cart_items):
 
 
 def _lock_and_deduct_stock(items_with_qty):
-    """Lock products in deterministic PK order, verify stock, and deduct quantities."""
+    """Lock products & variants in deterministic PK order, verify stock, and deduct quantities."""
     qty_by_product = {}
-    for product_id, qty in items_with_qty:
-        qty_by_product[product_id] = qty_by_product.get(product_id, 0) + qty
+    qty_by_variant = {}
+    all_product_ids = set()
 
-    ordered_ids = sorted(qty_by_product.keys())
+    for entry in items_with_qty:
+        if len(entry) == 2:
+            product_id, qty = entry
+            variant_id = None
+        else:
+            product_id, variant_id, qty = entry
+
+        all_product_ids.add(product_id)
+        if variant_id is not None:
+            qty_by_variant[variant_id] = qty_by_variant.get(variant_id, 0) + qty
+        else:
+            qty_by_product[product_id] = qty_by_product.get(product_id, 0) + qty
+
+    ordered_product_ids = sorted(all_product_ids)
     locked_products = {
         product.id: product
-        for product in Product.objects.select_for_update().filter(id__in=ordered_ids)
+        for product in Product.objects.select_for_update().filter(id__in=ordered_product_ids)
     }
 
-    for product_id in ordered_ids:
+    ordered_variant_ids = sorted(qty_by_variant.keys())
+    locked_variants = {
+        variant.id: variant
+        for variant in ProductVariant.objects.select_for_update().filter(
+            id__in=ordered_variant_ids
+        )
+    }
+
+    for entry in items_with_qty:
+        product_id = entry[0]
+        variant_id = entry[1] if len(entry) > 2 else None
+        qty = entry[-1]
+
         product = locked_products.get(product_id)
-        qty = qty_by_product[product_id]
         if not product or not product.is_active:
             title = product.title if product else f"Product {product_id}"
-            return False, f"'{title}' is no longer available.", locked_products
+            return False, f"'{title}' is no longer available.", locked_products, locked_variants
         if qty < 1:
-            return False, "Invalid order quantity.", locked_products
-        if product.stock is not None and qty > product.stock:
-            return False, f"Insufficient stock for '{product.title}'.", locked_products
+            return False, "Invalid order quantity.", locked_products, locked_variants
 
-    for product_id in ordered_ids:
+        if variant_id is not None:
+            variant = locked_variants.get(variant_id)
+            if not variant or variant.product_id != product_id or not variant.is_active:
+                return (
+                    False,
+                    f"Selected variant for '{product.title}' is no longer available.",
+                    locked_products,
+                    locked_variants,
+                )
+
+    for product_id, qty in qty_by_product.items():
+        product = locked_products[product_id]
+        if product.stock is not None and qty > product.stock:
+            return (
+                False,
+                f"Insufficient stock for '{product.title}'.",
+                locked_products,
+                locked_variants,
+            )
+
+    for variant_id, qty in qty_by_variant.items():
+        variant = locked_variants[variant_id]
+        if qty > variant.stock:
+            product = locked_products[variant.product_id]
+            return (
+                False,
+                f"Insufficient stock for '{product.title}' ({variant.size}).",
+                locked_products,
+                locked_variants,
+            )
+
+    for product_id, qty in qty_by_product.items():
         product = locked_products[product_id]
         if product.stock is not None:
-            product.stock -= qty_by_product[product_id]
+            product.stock -= qty
             product.save(update_fields=["stock"])
 
-    return True, "", locked_products
+    for variant_id, qty in qty_by_variant.items():
+        variant = locked_variants[variant_id]
+        variant.stock -= qty
+        variant.save(update_fields=["stock"])
+
+    return True, "", locked_products, locked_variants
 
 
 class RazorpayCreateOrderView(APIView):
@@ -120,19 +214,33 @@ class RazorpayCreateOrderView(APIView):
         shipping_data = _validate_shipping_data(request.data)
 
         cart_items = list(
-            CartItem.objects.filter(user=request.user).select_related("product")
+            CartItem.objects.filter(user=request.user).select_related("product", "variant")
         )
         total, order_lines = _prepare_cart_order_lines(cart_items)
 
         checkout_items = [
             {
                 "product_id": product.id,
+                "variant_id": variant.id if variant else None,
                 "product_name": title,
+                "selected_size": selected_size,
+                "selected_flower_count": selected_flower_count,
+                "selected_color": selected_color,
                 "quantity": qty,
                 "price": str(price),
                 "subtotal": str(subtotal),
             }
-            for product, title, qty, price, subtotal in order_lines
+            for (
+                product,
+                variant,
+                title,
+                selected_size,
+                selected_flower_count,
+                selected_color,
+                qty,
+                price,
+                subtotal,
+            ) in order_lines
         ]
 
         amount_paise = int(total * 100)
@@ -336,7 +444,7 @@ class RazorpayVerifyPaymentView(APIView):
             cart_items = list(
                 CartItem.objects.select_for_update()
                 .filter(user=request.user)
-                .select_related("product")
+                .select_related("product", "variant")
             )
             if not cart_items:
                 return Response(
@@ -344,37 +452,64 @@ class RazorpayVerifyPaymentView(APIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            cart_map = {ci.product_id: ci for ci in cart_items}
+            cart_map = {
+                (ci.product_id, ci.variant_id, (ci.selected_color or "").strip()): ci
+                for ci in cart_items
+            }
             if len(cart_map) != len(items):
                 return Response(
                     {"detail": "Cart changed after payment was started. Please place the order again."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
-            items_with_qty = []
+            items_with_snapshot = []
             for snap in items:
                 product_id = snap.get("product_id")
-                cart_item = cart_map.get(product_id)
+                variant_id = snap.get("variant_id")
+                selected_color = (snap.get("selected_color") or "").strip()
+                cart_item = cart_map.get((product_id, variant_id, selected_color))
                 qty = int(snap.get("quantity", 0))
                 if not cart_item or cart_item.quantity != qty or qty < 1:
                     return Response(
                         {"detail": "Cart changed after payment was started. Please place the order again."},
                         status=status.HTTP_400_BAD_REQUEST,
                     )
-                items_with_qty.append((product_id, qty))
+                items_with_snapshot.append((product_id, variant_id, selected_color, qty))
 
-            stock_ok, stock_err, locked_products = _lock_and_deduct_stock(items_with_qty)
+            stock_ok, stock_err, locked_products, locked_variants = _lock_and_deduct_stock(
+                [(pid, vid, qty) for pid, vid, _color, qty in items_with_snapshot]
+            )
             if not stock_ok:
                 return Response({"detail": stock_err}, status=status.HTTP_400_BAD_REQUEST)
 
             total = Decimal("0.00")
             order_items_data = []
-            for product_id, qty in items_with_qty:
+            for product_id, variant_id, selected_color, qty in items_with_snapshot:
                 product = locked_products[product_id]
-                price = Decimal(str(product.price))
+                variant = locked_variants.get(variant_id) if variant_id else None
+                if variant is not None:
+                    price = Decimal(str(variant.price))
+                    selected_size = variant.size
+                    selected_flower_count = variant.flower_count
+                else:
+                    price = Decimal(str(product.price))
+                    selected_size = ""
+                    selected_flower_count = None
                 subtotal = price * qty
                 total += subtotal
-                order_items_data.append((product, product.title, qty, price, subtotal))
+                order_items_data.append(
+                    (
+                        product,
+                        variant,
+                        product.title,
+                        selected_size,
+                        selected_flower_count,
+                        selected_color,
+                        qty,
+                        price,
+                        subtotal,
+                    )
+                )
 
             if total <= 0 or int(total * 100) != int(pending.amount_paise):
                 transaction.set_rollback(True)
@@ -401,11 +536,25 @@ class RazorpayVerifyPaymentView(APIView):
                 stock_deducted=True,
             )
 
-            for product, product_name, qty, price, subtotal in order_items_data:
+            for (
+                product,
+                variant,
+                product_name,
+                selected_size,
+                selected_flower_count,
+                selected_color,
+                qty,
+                price,
+                subtotal,
+            ) in order_items_data:
                 OrderItem.objects.create(
                     order=order,
                     product=product,
+                    variant=variant,
                     product_name=product_name,
+                    selected_size=selected_size,
+                    selected_flower_count=selected_flower_count,
+                    selected_color=selected_color,
                     quantity=qty,
                     price=price,
                     subtotal=subtotal,
@@ -439,12 +588,17 @@ class CODCreateOrderView(APIView):
             cart_items = list(
                 CartItem.objects.select_for_update()
                 .filter(user=request.user)
-                .select_related("product")
+                .select_related("product", "variant")
             )
             total, _ = _prepare_cart_order_lines(cart_items)
 
-            items_with_qty = [(item.product_id, item.quantity) for item in cart_items]
-            stock_ok, stock_err, locked_products = _lock_and_deduct_stock(items_with_qty)
+            items_with_qty = [
+                (item.product_id, item.variant_id, item.quantity)
+                for item in cart_items
+            ]
+            stock_ok, stock_err, locked_products, locked_variants = _lock_and_deduct_stock(
+                items_with_qty
+            )
             if not stock_ok:
                 raise ValidationError({"detail": stock_err})
 
@@ -466,12 +620,26 @@ class CODCreateOrderView(APIView):
 
             for item in cart_items:
                 product = locked_products[item.product_id]
-                price = Decimal(str(product.price))
+                variant = (
+                    locked_variants.get(item.variant_id) if item.variant_id else None
+                )
+                if variant is not None:
+                    price = Decimal(str(variant.price))
+                    selected_size = variant.size
+                    selected_flower_count = variant.flower_count
+                else:
+                    price = Decimal(str(product.price))
+                    selected_size = ""
+                    selected_flower_count = None
                 subtotal = price * item.quantity
                 OrderItem.objects.create(
                     order=order,
                     product=product,
+                    variant=variant,
                     product_name=product.title,
+                    selected_size=selected_size,
+                    selected_flower_count=selected_flower_count,
+                    selected_color=(item.selected_color or "").strip(),
                     quantity=item.quantity,
                     price=price,
                     subtotal=subtotal,
@@ -482,7 +650,7 @@ class CODCreateOrderView(APIView):
                 id__in=[item.id for item in cart_items],
             ).delete()
 
-        serializer = OrderSerializer(order)
+        serializer = OrderSerializer(order, context={"request": request})
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -493,7 +661,7 @@ class MyOrdersView(APIView):
         orders = (
             Order.objects
             .filter(user=request.user)
-            .prefetch_related("items__product")
+            .prefetch_related("items__product", "items__variant")
             .order_by("-created_at")
         )
 

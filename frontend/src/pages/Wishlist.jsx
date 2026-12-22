@@ -77,6 +77,16 @@ const Wishlist = () => {
       return;
     }
 
+    const hasSelectableVariants =
+      Array.isArray(product?.variants) &&
+      product.variants.some((v) => v && v.is_active !== false);
+
+    if (hasSelectableVariants) {
+      toast("Please select a size on the product page");
+      navigate(`/products/${product.id}`);
+      return;
+    }
+
     const alreadyInCart = cart.some(
       (item) => Number(item.product?.id) === Number(product.id)
     );

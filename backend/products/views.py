@@ -1,7 +1,7 @@
-
 from django.db.models.deletion import ProtectedError
 
 from rest_framework import generics, status
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
@@ -17,7 +17,7 @@ class ProductListView(generics.ListAPIView):
     permission_classes = [AllowAny]
 
     def get_queryset(self):
-        queryset = Product.objects.filter(is_active=True)
+        queryset = Product.objects.filter(is_active=True).prefetch_related('variants')
 
         category = self.request.query_params.get('category')
 
@@ -26,23 +26,26 @@ class ProductListView(generics.ListAPIView):
 
         return queryset
 
+
 class ProductDetailView(generics.RetrieveAPIView):
 
-    queryset = Product.objects.filter(is_active=True)
+    queryset = Product.objects.filter(is_active=True).prefetch_related('variants')
     serializer_class = ProductSerializer
     permission_classes = [AllowAny]
 
 
 class AdminProductListCreateView(generics.ListCreateAPIView):
-    queryset = Product.objects.all()
+    queryset = Product.objects.all().prefetch_related('variants')
     serializer_class = AdminProductSerializer
     permission_classes = [IsAuthenticated, IsAdminPanelUser]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
 
 class AdminProductDetailView(generics.RetrieveUpdateDestroyAPIView):
-    queryset = Product.objects.all()
+    queryset = Product.objects.all().prefetch_related('variants')
     serializer_class = AdminProductSerializer
     permission_classes = [IsAuthenticated, IsAdminPanelUser]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()

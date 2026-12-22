@@ -26,7 +26,8 @@ def get_admin_orders_list_queryset():
 
 def get_admin_orders_detail_queryset():
     return get_admin_orders_list_queryset().prefetch_related(
-        "items__product"
+        "items__product",
+        "items__variant",
     )
 
 
@@ -66,7 +67,10 @@ class AdminOrderDetailView(APIView):
             pk=pk,
         )
 
-        serializer = AdminOrderDetailSerializer(order)
+        serializer = AdminOrderDetailSerializer(
+            order,
+            context={"request": request},
+        )
 
         return Response(serializer.data)
 

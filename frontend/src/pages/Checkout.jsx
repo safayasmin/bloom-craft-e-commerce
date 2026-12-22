@@ -6,6 +6,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { useDispatch, useSelector } from "react-redux";
 import { clearCart } from "../redux/cartSlice";
 import { getAddresses } from "../services/addressApi";
+import { resolveProductImageUrl } from "../services/productApi";
 import api from "../services/authApi";
 
 const Checkout = () => {
@@ -104,9 +105,11 @@ const Checkout = () => {
     }, 2500);
   };
 
+  const getItemUnitPrice = (item) =>
+    Number(item.unit_price ?? item.variant?.price ?? item.product?.price ?? 0);
+
   const total = cart.reduce(
-    (sum, item) =>
-      sum + Number(item.product.price) * item.quantity,
+    (sum, item) => sum + getItemUnitPrice(item) * item.quantity,
     0
   );
 
@@ -498,13 +501,16 @@ const Checkout = () => {
             </h2>
 
             <div className="space-y-6">
-              {cart.map((item) => (
+              {cart.map((item) => {
+                const unitPrice = getItemUnitPrice(item);
+                const imageUrl = resolveProductImageUrl(item.product?.img);
+                return (
                 <div
                   key={item.id}
                   className="flex gap-4 border-b border-gray-700 pb-4"
                 >
                   <img
-                    src={item.product.img}
+                    src={imageUrl}
                     alt={item.product.title}
                     className="w-24 h-24 rounded-lg object-cover"
                   />
@@ -514,12 +520,25 @@ const Checkout = () => {
                       {item.product.title}
                     </h3>
 
+                    {(item.variant || item.selected_color) && (
+                      <p className="text-xs text-[#d4af37] mt-0.5">
+                        {item.variant?.size ? `Size: ${item.variant.size}` : ""}
+                        {item.variant?.flower_count
+                          ? ` (${item.variant.flower_count} Flowers)`
+                          : ""}
+                        {item.variant?.size && item.selected_color ? " · " : ""}
+                        {item.selected_color
+                          ? `Color: ${item.selected_color}`
+                          : ""}
+                      </p>
+                    )}
+
                     <p className="text-gray-400 text-sm mt-1">
                       {item.product.description}
                     </p>
 
                     <p className="text-[#d4af37]">
-                      ₹{Number(item.product.price).toFixed(2)}
+                      ₹{unitPrice.toFixed(2)}
                     </p>
 
                     <p>
@@ -527,15 +546,12 @@ const Checkout = () => {
                     </p>
 
                     <p className="font-semibold">
-                      ₹
-                      {(
-                        Number(item.product.price) *
-                        item.quantity
-                      ).toFixed(2)}
+                      ₹{(unitPrice * item.quantity).toFixed(2)}
                     </p>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="mt-8 border-t border-gray-700 pt-5">

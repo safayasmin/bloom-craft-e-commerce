@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 
 import { addToCart, getCart } from "../services/cartApi";
+import { resolveProductImageUrl } from "../services/productApi";
 import {
   getWishlist,
   addToWishlist,
@@ -33,6 +34,10 @@ const cart = useSelector(
   (state) => state.cart.cart
 );
 
+const hasSelectableVariants =
+  Array.isArray(product?.variants) &&
+  product.variants.some((v) => v && v.is_active !== false);
+
 const isInCart = cart.some(
   (item) => item.product.id === product.id
 );
@@ -50,6 +55,12 @@ const handleCart = async (e) => {
   e.stopPropagation();
   if (!user) {
     navigate("/login");
+    return;
+  }
+
+  if (hasSelectableVariants) {
+    toast("Please select a size on the product page");
+    navigate(`/products/${product.id}`);
     return;
   }
 
@@ -150,7 +161,7 @@ const handleWishlist = async (e) => {
        <div className="relative overflow-hidden h-[260px] sm:h-[300px] md:h-[340px]">
 
           <img
-            src={product.img}
+            src={resolveProductImageUrl(product.img)}
             alt={product.title || "Handmade floral product"}
             loading="lazy"
             decoding="async"

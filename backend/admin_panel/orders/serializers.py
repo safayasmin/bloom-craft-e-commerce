@@ -1,26 +1,36 @@
 from rest_framework import serializers
 
 from orders.models import Order, OrderItem
+from products.serializers import resolve_product_media_url
 
 
 class AdminOrderItemSerializer(serializers.ModelSerializer):
-    product_img = serializers.CharField(
-        source="product.img",
-        read_only=True,
-    )
+    product_img = serializers.SerializerMethodField()
 
     class Meta:
         model = OrderItem
         fields = [
             "id",
             "product",
+            "variant",
             "product_name",
             "product_img",
+            "selected_size",
+            "selected_flower_count",
+            "selected_color",
             "quantity",
             "price",
             "subtotal",
         ]
         read_only_fields = fields
+
+    def get_product_img(self, obj):
+        if not obj.product:
+            return ""
+        return resolve_product_media_url(
+            self.context.get("request"),
+            obj.product.img or "",
+        )
 
 
 class AdminOrderListSerializer(serializers.ModelSerializer):

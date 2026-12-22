@@ -106,7 +106,18 @@ class OrderItem(models.Model):
         on_delete=models.PROTECT,
     )
 
+    variant = models.ForeignKey(
+        "products.ProductVariant",
+        on_delete=models.SET_NULL,
+        related_name="order_items",
+        null=True,
+        blank=True,
+    )
+
     product_name = models.CharField(max_length=255)
+    selected_size = models.CharField(max_length=40, blank=True, default="")
+    selected_flower_count = models.PositiveIntegerField(null=True, blank=True)
+    selected_color = models.CharField(max_length=80, blank=True, default="")
     quantity = models.PositiveIntegerField()
 
     price = models.DecimalField(

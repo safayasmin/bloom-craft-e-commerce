@@ -7,6 +7,9 @@ import {
   updateCartItem,
   removeCartItem,
 } from "../services/cartApi";
+import { resolveProductImageUrl } from "../services/productApi";
+import toast from "react-hot-toast";
+import { getApiErrorMessage } from "../utils/getApiErrorMessage";
 
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -59,10 +62,12 @@ const Cart = () => {
     0
   );
 
+  const getItemUnitPrice = (item) =>
+    Number(item.unit_price ?? item.variant?.price ?? item.product?.price ?? 0);
+
   // Total price
   const totalPrice = cart.reduce(
-    (total, item) =>
-      total + Number(item.product.price) * item.quantity,
+    (total, item) => total + getItemUnitPrice(item) * item.quantity,
     0
   );
 
@@ -78,6 +83,20 @@ const Cart = () => {
 
   // Increase quantity in PostgreSQL
   const handleIncrease = async (item) => {
+    const stockLimit =
+      item.available_stock ??
+      item.variant?.stock ??
+      item.product?.stock ??
+      null;
+    if (
+      typeof stockLimit === "number" &&
+      !Number.isNaN(stockLimit) &&
+      item.quantity >= stockLimit
+    ) {
+      toast.error(`Maximum available stock (${stockLimit}) reached`);
+      return;
+    }
+
     try {
       const updatedItem = await updateCartItem(
         item.id,
@@ -92,6 +111,7 @@ const Cart = () => {
       );
     } catch (error) {
       console.error("Error increasing quantity:", error);
+      toast.error(getApiErrorMessage(error, "Unable to update quantity"));
     }
   };
 
@@ -135,13 +155,26 @@ const Cart = () => {
         ) : (
           <>
             <div className="max-w-6xl mx-auto space-y-6">
-              {cart.map((item) => (
+              {cart.map((item) => {
+                const unitPrice = getItemUnitPrice(item);
+                const imageUrl = resolveProductImageUrl(item.product?.img);
+                const stockLimit =
+                  item.available_stock ??
+                  item.variant?.stock ??
+                  item.product?.stock ??
+                  null;
+                const reachedMaxStock =
+                  typeof stockLimit === "number" &&
+                  !Number.isNaN(stockLimit) &&
+                  item.quantity >= stockLimit;
+
+                return (
                 <div
                   key={item.id}
                   className="bg-black/40 border border-[#d4af37]/20 rounded-xl p-6 flex flex-col md:flex-row gap-8"
                 >
                   <img
-                    src={item.product.img}
+                    src={imageUrl}
                     alt={item.product.title}
                     className="w-[240px] h-[240px] object-cover rounded-xl"
                   />
@@ -151,6 +184,23 @@ const Cart = () => {
                       {item.product.title}
                     </h2>
 
+                    {(item.variant || item.selected_color) && (
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        {item.variant?.size && (
+                          <span className="px-2.5 py-0.5 rounded-full text-xs border border-[#d4af37]/40 bg-[#d4af37]/10 text-[#d4af37]">
+                            Size: {item.variant.size}
+                            {item.variant.flower_count
+                              ? ` (${item.variant.flower_count} Flowers)`
+                              : ""}
+                          </span>
+                        )}
+                        {item.selected_color && (
+                          <span className="px-2.5 py-0.5 rounded-full text-xs border border-white/15 bg-white/5 text-gray-200">
+                            Color: {item.selected_color}
+                          </span>
+                        )}
+                      </div>
+                    )}
 
 {item.product.description && (
   <p className="text-gray-400 text-sm mt-2 line-clamp-3">
@@ -158,11 +208,8 @@ const Cart = () => {
   </p>
 )}
 
-
-
-
                     <p className="text-[#d4af37] text-xl mt-2">
-                      ₹{item.product.price}
+                      ₹{unitPrice}
                     </p>
 
                     <div className="flex items-center gap-4 mt-5">
@@ -180,15 +227,15 @@ const Cart = () => {
 
                       <button
                         onClick={() => handleIncrease(item)}
-                        className="w-10 h-10 bg-gray-700 text-white rounded-lg"
+                        disabled={reachedMaxStock}
+                        className="w-10 h-10 bg-gray-700 text-white rounded-lg disabled:opacity-50"
                       >
                         +
                       </button>
                     </div>
 
                     <p className="text-white mt-5">
-                      Subtotal: ₹
-                      {Number(item.product.price) * item.quantity}
+                      Subtotal: ₹{unitPrice * item.quantity}
                     </p>
 
                     <button
@@ -199,7 +246,8 @@ const Cart = () => {
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             {/* Order Summary */}

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import api from "../services/authApi";
+import { resolveProductImageUrl } from "../services/productApi";
 
 const Orders = () => {
   const [orders, setOrders] = useState([]);
@@ -120,7 +121,7 @@ const Orders = () => {
                       className="flex items-center gap-4 border-b border-gray-700 pb-3"
                     >
                       <img
-                        src={item.product_img}
+                        src={resolveProductImageUrl(item.product_img)}
                         alt={item.product_name}
                         className="w-16 h-16 rounded-lg object-cover border border-[#d4af37]/30"
                       />
@@ -130,6 +131,23 @@ const Orders = () => {
                           <h2 className="text-white font-semibold">
                             {item.product_name}
                           </h2>
+
+                          {(item.selected_size || item.selected_color) && (
+                            <p className="text-xs text-[#d4af37] mt-0.5">
+                              {item.selected_size
+                                ? `Size: ${item.selected_size}`
+                                : ""}
+                              {item.selected_flower_count
+                                ? ` (${item.selected_flower_count} Flowers)`
+                                : ""}
+                              {item.selected_size && item.selected_color
+                                ? " · "
+                                : ""}
+                              {item.selected_color
+                                ? `Color: ${item.selected_color}`
+                                : ""}
+                            </p>
+                          )}
 
                           <p className="text-gray-400">
                             ₹{item.price}

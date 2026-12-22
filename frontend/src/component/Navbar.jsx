@@ -1,31 +1,28 @@
-
 import { useState } from "react";
 import { FiHeart, FiShoppingCart, FiUser, FiMenu, FiX } from "./Icons";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { useAuth } from "../contexts/AuthContext";
 
-
 const Navbar = () => {
-
-
-
-  const wishlist = useSelector(
-  (state) => state.wishlist.wishlist
-);
-
-const cart = useSelector(
-  (state) => state.cart.cart
-);
+  const wishlist = useSelector((state) => state.wishlist.wishlist);
+  const cart = useSelector((state) => state.cart.cart);
 
   const { user, logout, loading } = useAuth();
   const navigate = useNavigate();
 
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const totalCartCount = user
+    ? (Array.isArray(cart) ? cart : []).reduce(
+        (sum, item) => sum + (Number(item.quantity) || 0),
+        0
+      )
+    : 0;
+
   if (loading) {
     return (
-      <nav className="h-20 bg-black/30 backdrop-blur-xl border-b border-white/10" />
+      <nav className="sticky top-0 z-50 h-20 bg-[#04070D]/95 backdrop-blur-xl border-b border-white/10" />
     );
   }
 
@@ -44,7 +41,7 @@ const cart = useSelector(
   };
 
   return (
-    <nav className="sticky top-0 z-50 bg-black/60 backdrop-blur-2xl border-b border-[#e9c349]/20 px-4 sm:px-6 lg:px-10 py-4">
+    <nav className="sticky top-0 z-50 bg-[#04070D]/95 backdrop-blur-2xl border-b border-[#e9c349]/20 px-4 sm:px-6 lg:px-10 py-4">
       <div className="flex items-center justify-between max-w-7xl mx-auto">
         {/* Mobile Hamburger & Logo */}
         <div className="flex items-center gap-3">
@@ -115,7 +112,7 @@ const cart = useSelector(
               Cart
             </span>
             <span className="bg-[#e9c349] text-black text-[10px] min-w-[18px] h-[18px] rounded-full flex items-center justify-center font-bold sm:static ml-1">
-              {user ? cart?.length || 0 : 0}
+              {totalCartCount}
             </span>
           </button>
 
@@ -219,10 +216,3 @@ const cart = useSelector(
 };
 
 export default Navbar;
-
-
-
-
-
-
-

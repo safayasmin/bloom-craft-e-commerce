@@ -163,6 +163,18 @@ const OrdersSection = ({ orders }) => {
                           <h4 className="text-white font-medium text-sm sm:text-base truncate">
                             {item.title}
                           </h4>
+                          {(item.selectedSize || item.selectedColor) && (
+                            <p className="text-[11px] text-[#e9c349]">
+                              {item.selectedSize ? `Size: ${item.selectedSize}` : ""}
+                              {item.selectedFlowerCount
+                                ? ` (${item.selectedFlowerCount} Flowers)`
+                                : ""}
+                              {item.selectedSize && item.selectedColor ? " · " : ""}
+                              {item.selectedColor
+                                ? `Color: ${item.selectedColor}`
+                                : ""}
+                            </p>
+                          )}
                           <p className="text-xs text-gray-400">
                             Qty: {item.quantity} × ₹{item.price}
                           </p>
@@ -278,6 +290,16 @@ const OrdersSection = ({ orders }) => {
                       <p className="text-sm text-white font-medium truncate">
                         {item.title}
                       </p>
+                      {(item.selectedSize || item.selectedColor) && (
+                        <p className="text-[11px] text-[#e9c349]">
+                          {item.selectedSize ? `Size: ${item.selectedSize}` : ""}
+                          {item.selectedFlowerCount
+                            ? ` (${item.selectedFlowerCount} Flowers)`
+                            : ""}
+                          {item.selectedSize && item.selectedColor ? " · " : ""}
+                          {item.selectedColor ? `Color: ${item.selectedColor}` : ""}
+                        </p>
+                      )}
                       <p className="text-xs text-gray-400">
                         Qty {item.quantity} × ₹{item.price}
                       </p>

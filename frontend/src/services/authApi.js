@@ -203,6 +203,32 @@ export const resetPassword = async (
   return res;
 };
 
+// CHANGE PASSWORD VIA EMAIL OTP (AUTHENTICATED USER)
+export const requestChangePasswordOTP = async () => {
+  const res = await api.post("/accounts/change-password/request-otp/", {});
+  return res.data;
+};
+
+export const verifyChangePasswordOTP = async (otp) => {
+  const res = await api.post("/accounts/change-password/verify-otp/", {
+    otp,
+  });
+  return res.data;
+};
+
+export const confirmChangePassword = async (
+  otp,
+  newPassword,
+  confirmPassword
+) => {
+  const res = await api.post("/accounts/change-password/confirm/", {
+    otp,
+    new_password: newPassword,
+    confirm_password: confirmPassword,
+  });
+  return res.data;
+};
+
 
 export default api;
 

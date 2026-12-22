@@ -11,6 +11,9 @@ from .views import (
     ForgotPasswordView,
     VerifyForgotPasswordOTPView,
     ResetPasswordView,
+    RequestChangePasswordOTPView,
+    VerifyChangePasswordOTPView,
+    ConfirmChangePasswordView,
 )
 
 urlpatterns = [
@@ -25,4 +28,8 @@ urlpatterns = [
     path('forgot-password/', ForgotPasswordView.as_view(), name='forgot_password'),
     path('verify-forgot-password-otp/', VerifyForgotPasswordOTPView.as_view(), name='verify_forgot_password_otp'),
     path('reset-password/', ResetPasswordView.as_view(), name='reset_password'),
+
+    path('change-password/request-otp/', RequestChangePasswordOTPView.as_view(), name='change_password_request_otp'),
+    path('change-password/verify-otp/', VerifyChangePasswordOTPView.as_view(), name='change_password_verify_otp'),
+    path('change-password/confirm/', ConfirmChangePasswordView.as_view(), name='change_password_confirm'),
 ]
